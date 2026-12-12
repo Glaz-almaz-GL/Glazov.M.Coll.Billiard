@@ -1406,6 +1406,8 @@
     if (tip) tip.hidden = true;
     const hint = $("#lab-focus-hint");
     if (hint) hint.hidden = false;
+    const exitButton = $("#focus-exit");
+    if (exitButton) exitButton.hidden = true;
     const status = $("#lab-status");
     if (status) status.textContent = "готово";
     drawLab();
@@ -1437,6 +1439,8 @@
     if (tip) tip.hidden = true;
     const hint = $("#lab-focus-hint");
     if (hint) hint.hidden = true;
+    const exitButton = $("#focus-exit");
+    if (exitButton) exitButton.hidden = false;
     const status = $("#lab-status");
     if (status) status.textContent = "разбор луча";
     if (!focus.hits.length) {
@@ -1848,6 +1852,8 @@
   }
 
   function bindFocusControls() {
+    const exitButton = $("#focus-exit");
+    if (exitButton) exitButton.addEventListener("click", closeFocus);
     const close = $("#ray-focus-close");
     if (close) close.addEventListener("click", closeFocus);
     const pause = $("#ray-focus-pause");
@@ -2312,6 +2318,7 @@
     init();
   }
 })();
+
 
 
 

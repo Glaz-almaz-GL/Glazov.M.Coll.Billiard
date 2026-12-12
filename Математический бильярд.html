@@ -856,6 +856,12 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
 @media (max-width: 900px) { .circles-grid { grid-template-columns: 1fr; } .circles-card, #circles-canvas { min-height: 420px; height: 420px; } }
 
 
+
+.focus-exit { position: absolute; right: 18px; bottom: 58px; z-index: 6; min-height: 34px; padding: 8px 12px; border: 1px solid rgba(255, 212, 92, 0.42); border-radius: 999px; background: rgba(6, 6, 9, 0.82); color: var(--accent); font-family: var(--mono); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.focus-exit[hidden] { display: none; }
+@media (max-width: 700px) { .focus-exit { right: 16px; bottom: 58px; min-height: 38px; font-size: 9px; } }
+
+
 </style>
 </head>
 <body>
@@ -1079,7 +1085,7 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
               </div>
               <div class="lab-status" id="lab-status">готово</div>
               <div class="lab-focus-hint" id="lab-focus-hint">наведите на луч · клик — разбор</div>
-              <div class="ray-focus" id="ray-focus" hidden>
+              <button class="focus-exit" id="focus-exit" hidden>Выйти из разбора</button>`n              <div class="ray-focus" id="ray-focus" hidden>
                 <div class="ray-focus-head">
                   <span id="ray-focus-title">разбор луча</span>
                 </div>
@@ -3607,6 +3613,8 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     if (tip) tip.hidden = true;
     const hint = $("#lab-focus-hint");
     if (hint) hint.hidden = false;
+    const exitButton = $("#focus-exit");
+    if (exitButton) exitButton.hidden = true;
     const status = $("#lab-status");
     if (status) status.textContent = "готово";
     drawLab();
@@ -3638,6 +3646,8 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     if (tip) tip.hidden = true;
     const hint = $("#lab-focus-hint");
     if (hint) hint.hidden = true;
+    const exitButton = $("#focus-exit");
+    if (exitButton) exitButton.hidden = false;
     const status = $("#lab-status");
     if (status) status.textContent = "разбор луча";
     if (!focus.hits.length) {
@@ -4049,6 +4059,8 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
   }
 
   function bindFocusControls() {
+    const exitButton = $("#focus-exit");
+    if (exitButton) exitButton.addEventListener("click", closeFocus);
     const close = $("#ray-focus-close");
     if (close) close.addEventListener("click", closeFocus);
     const pause = $("#ray-focus-pause");
@@ -4605,9 +4617,11 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
 
 
 
+
 </script>
 </body>
 </html>
+
 
 
 

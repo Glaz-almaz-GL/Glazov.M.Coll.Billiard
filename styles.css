@@ -846,3 +846,9 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
 .circles-note p { margin-top: 8px; font-size: 12px; }
 @media (max-width: 900px) { .circles-grid { grid-template-columns: 1fr; } .circles-card, #circles-canvas { min-height: 420px; height: 420px; } }
 
+
+
+.focus-exit { position: absolute; right: 18px; bottom: 58px; z-index: 6; min-height: 34px; padding: 8px 12px; border: 1px solid rgba(255, 212, 92, 0.42); border-radius: 999px; background: rgba(6, 6, 9, 0.82); color: var(--accent); font-family: var(--mono); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.focus-exit[hidden] { display: none; }
+@media (max-width: 700px) { .focus-exit { right: 16px; bottom: 58px; min-height: 38px; font-size: 9px; } }
+
