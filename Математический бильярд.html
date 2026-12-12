@@ -1,0 +1,4634 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070709">
+  <meta name="description" content="Интерактивная оптическая лаборатория: математический бильярд, зеркальные комнаты и тени, которые не убрать.">
+  <title>Освети комнату — математический бильярд</title>
+  <style>
+
+main > section { scroll-margin-top: 82px; }
+:root {
+  --bg: #060608;
+  --bg-2: #0a0a0e;
+  --panel: #0d0d12;
+  --panel-2: #121217;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.15);
+  --text: #f4f1e8;
+  --muted: #8f8f99;
+  --muted-2: #64646e;
+  --accent: #ffd45c;
+  --accent-2: #ff8a4c;
+  --shadow: #8d939e;
+  --shadow-soft: rgba(141, 147, 158, 0.16);
+  --max: 1240px;
+  --radius: 22px;
+  --font: "Helvetica Neue", "Segoe UI", "Arial", sans-serif;
+  --serif: "Georgia", "Times New Roman", serif;
+  --mono: "SFMono-Regular", "Consolas", "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 800px at 75% -10%, rgba(255, 180, 80, 0.07), transparent 60%),
+    radial-gradient(900px 600px at 5% 35%, rgba(80, 130, 255, 0.05), transparent 65%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection { background: var(--accent); color: #08080a; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+canvas { display: block; }
+
+.noise {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+.container {
+  width: min(var(--max), 100% - 56px);
+  margin: 0 auto;
+}
+
+/* Navigation */
+
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 17px 28px;
+  border-bottom: 1px solid transparent;
+  background: linear-gradient(to bottom, rgba(6, 6, 8, 0.9), rgba(6, 6, 8, 0));
+  backdrop-filter: blur(16px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  font-family: var(--serif);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.nav-links a { transition: color 0.2s ease; }
+.nav-links a:hover { color: var(--text); }
+
+.nav-cta {
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.nav-cta:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Hero */
+
+.hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 140px 0 120px;
+}
+
+.hero-canvas-wrap { position: absolute; inset: 0; }
+#hero-canvas { width: 100%; height: 100%; }
+
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(6, 6, 8, 0.94) 0%, rgba(6, 6, 8, 0.64) 45%, rgba(6, 6, 8, 0.08) 80%),
+    linear-gradient(0deg, rgba(6, 6, 8, 0.94) 0%, transparent 40%);
+  pointer-events: none;
+}
+
+.hero-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.55) 100%);
+  pointer-events: none;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 790px;
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0 0 18px;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+h1 {
+  max-width: 960px;
+  font-size: clamp(3.4rem, 8vw, 8.4rem);
+  line-height: 0.92;
+}
+
+h1 em {
+  color: var(--accent);
+  font-family: var(--serif);
+  font-weight: 400;
+}
+
+.hero .lead {
+  max-width: 560px;
+  margin: 30px 0 0;
+  color: #c7c4bb;
+  font-size: clamp(1rem, 1.25vw, 1.13rem);
+  line-height: 1.75;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 34px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 12px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.btn span { font-size: 15px; line-height: 1; }
+.btn:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.3); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #0a0a0c; }
+.btn-primary:hover { background: #ffe27a; border-color: #ffe27a; }
+.btn-ghost { color: var(--muted); }
+.btn-ghost:hover { color: var(--text); }
+.btn-small { min-height: 35px; padding: 8px 13px; font-size: 11px; }
+.btn-accent { border-color: rgba(255, 212, 92, 0.5); color: var(--accent); background: rgba(255, 212, 92, 0.06); }
+.btn-accent:hover { background: rgba(255, 212, 92, 0.12); border-color: var(--accent); }
+
+.hero-console {
+  position: absolute;
+  right: 28px;
+  bottom: 30px;
+  z-index: 3;
+  width: 300px;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(10, 10, 14, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 20px 60px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(18px);
+}
+.console-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+}
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+.live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(255, 212, 92, 0.9);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+
+.console-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.console-grid div { display: grid; gap: 2px; }
+.console-grid span { color: var(--muted-2); font-family: var(--mono); font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; }
+.console-grid b { color: var(--text); font-family: var(--mono); font-size: 12px; font-weight: 500; }
+
+.console-legend, .lab-legend, .penrose-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+}
+.console-legend { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.swatch { display: inline-block; width: 12px; height: 2px; border-radius: 999px; }
+.swatch.light { background: var(--accent); box-shadow: 0 0 8px rgba(255, 212, 92, 0.8); }
+.swatch.shadow { background: var(--shadow); box-shadow: 0 0 8px rgba(180, 185, 195, 0.35); }
+.swatch.source { width: 6px; height: 6px; border-radius: 50%; background: var(--text); box-shadow: 0 0 8px rgba(255, 255, 255, 0.8); }
+
+.scroll-cue {
+  position: absolute;
+  left: 28px;
+  bottom: 30px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.scroll-cue span {
+  width: 1px;
+  height: 28px;
+  background: linear-gradient(to bottom, var(--accent), transparent);
+  animation: cue 2.2s ease-in-out infinite;
+}
+@keyframes cue { 0%, 100% { transform: scaleY(0.7); opacity: 0.45; } 50% { transform: scaleY(1); opacity: 1; } }
+
+/* Sections */
+
+.section {
+  position: relative;
+  padding: 120px 0;
+  border-top: 1px solid var(--line);
+}
+.section-tight { padding: 100px 0; }
+
+.section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(260px, 0.65fr);
+  gap: 40px;
+  align-items: end;
+  margin-bottom: 48px;
+}
+h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
+.section-note { max-width: 430px; margin: 0 0 8px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+/* Reflection bench */
+
+.bench-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.canvas-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+.reflection-card { position: relative; }
+#reflection-canvas { width: 100%; height: 440px; }
+
+.canvas-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted-2);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.canvas-caption span:first-child { color: var(--accent); }
+
+.vector-panel {
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+.vector-panel h3 { margin: 4px 0 18px; font-size: 22px; }
+.formula-big {
+  padding: 16px 14px;
+  border: 1px solid rgba(255, 212, 92, 0.28);
+  border-radius: 12px;
+  background: rgba(255, 212, 92, 0.04);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 18px;
+  text-align: center;
+}
+.vector-rows { display: grid; gap: 0; margin-top: 18px; }
+.vector-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.vector-row b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+.vector-row code { color: var(--accent); font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+.vector-note { margin-top: 16px; }
+.vector-note p { margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.vector-note .example { color: #bdb9ae; }
+.vector-note .example::before { content: "→ "; color: var(--accent); }
+
+/* Cards */
+
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card {
+  position: relative;
+  min-height: 290px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, var(--panel-2), var(--panel));
+  overflow: hidden;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+.card:hover { transform: translateY(-4px); border-color: var(--line-strong); }
+.card-accent { border-color: rgba(255, 212, 92, 0.28); }
+.card-accent::after {
+  content: "";
+  position: absolute;
+  right: -60px;
+  bottom: -80px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 212, 92, 0.13), transparent 70%);
+  pointer-events: none;
+}
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.card-num { color: var(--muted-2); font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; }
+.card-value { color: var(--accent); font-family: var(--serif); font-size: 26px; line-height: 1; }
+.card h3 { margin: 56px 0 10px; font-size: 20px; }
+.card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.card-tag {
+  position: absolute;
+  left: 24px;
+  bottom: 22px;
+  color: var(--muted-2);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.footnote { margin: 22px 0 0; color: var(--muted-2); font-size: 11px; }
+
+/* Penrose */
+
+.penrose-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.penrose-stage {
+  position: relative;
+  min-height: 560px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(800px 500px at 50% 100%, rgba(255, 170, 70, 0.07), transparent 70%),
+    #050507;
+  overflow: hidden;
+  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.8);
+}
+#penrose-canvas { width: 100%; height: 100%; min-height: 560px; }
+.penrose-hud { position: absolute; top: 20px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.penrose-stat { display: grid; gap: 2px; }
+.penrose-stat strong { color: var(--accent); font-family: var(--serif); font-size: 42px; font-weight: 400; line-height: 1; }
+.penrose-stat span { color: var(--muted-2); font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; }
+.shadow-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid rgba(106, 168, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(8, 12, 24, 0.7);
+  color: var(--shadow);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  backdrop-filter: blur(10px);
+}
+.shadow-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--shadow); box-shadow: 0 0 8px rgba(180, 185, 195, 0.35); }
+.shadow-chip b { color: #e7e7ea; font-weight: 500; }
+.penrose-legend { position: absolute; left: 20px; bottom: 18px; }
+
+.penrose-copy { display: flex; flex-direction: column; justify-content: center; padding: 8px 0; }
+.dropcap::first-letter {
+  float: left;
+  margin: 8px 10px 0 0;
+  color: var(--accent);
+  font-family: var(--serif);
+  font-size: 3.4rem;
+  line-height: 0.7;
+}
+.penrose-copy > p { margin: 0 0 22px; color: #c2beb4; font-size: 15px; line-height: 1.8; }
+
+.steps { display: grid; gap: 10px; margin-bottom: 24px; }
+.step {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.step span { color: var(--accent); font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; }
+.step p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+.button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Lab */
+
+.lab-section {
+  background:
+    radial-gradient(1000px 500px at 85% 0%, rgba(255, 180, 80, 0.06), transparent 65%),
+    radial-gradient(800px 600px at 10% 100%, rgba(80, 130, 255, 0.04), transparent 65%),
+    #070709;
+}
+
+.lab-shell {
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgba(18, 18, 24, 0.92), rgba(8, 8, 12, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 120px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.lab-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.015);
+}
+.lab-title { display: flex; align-items: center; gap: 12px; color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; }
+.lab-top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.lab-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr); gap: 0; }
+.lab-stage {
+  position: relative;
+  min-height: 620px;
+  border-right: 1px solid var(--line);
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 44px 44px,
+    radial-gradient(700px 420px at 50% 100%, rgba(255, 170, 70, 0.09), transparent 70%),
+    #050507;
+  overflow: hidden;
+}
+.lab-stage::after {
+  content: "";
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 212, 92, 0.45), transparent);
+  pointer-events: none;
+}
+#lab-canvas { width: 100%; height: 100%; min-height: 620px; touch-action: none; cursor: crosshair; position: relative; z-index: 1; }
+
+.lab-hud {
+  position: absolute;
+  top: 30px;
+  left: 32px;
+  right: 32px;
+  z-index: 2;
+  display: flex;
+  gap: 30px;
+  pointer-events: none;
+}
+.lab-hud > div { display: grid; gap: 1px; }
+.lab-hud span { color: var(--muted-2); font-family: var(--mono); font-size: 8px; letter-spacing: 0.13em; text-transform: uppercase; }
+.lab-hud strong { color: var(--text); font-family: var(--mono); font-size: 17px; font-weight: 500; line-height: 1.2; }
+.lab-hud .hud-main strong { color: var(--accent); font-size: 28px; }
+
+.lab-legend {
+  position: absolute;
+  left: 32px;
+  bottom: 24px;
+  z-index: 2;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(6, 6, 9, 0.62);
+  backdrop-filter: blur(10px);
+}
+.lab-status {
+  position: absolute;
+  right: 32px;
+  bottom: 26px;
+  z-index: 2;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lab-status::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(255, 212, 92, 0.8);
+}
+
+.lab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  background: linear-gradient(180deg, rgba(16, 16, 22, 0.9), rgba(10, 10, 14, 0.95));
+}
+.control-group { display: grid; gap: 9px; }
+.control-label { display: flex; justify-content: space-between; color: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; }
+.control-label span { color: var(--accent); }
+.control-hint { margin: 0; color: var(--muted-2); font-size: 10px; line-height: 1.6; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10px;
+  transition: all 0.2s ease;
+}
+.chip:hover { color: var(--text); border-color: var(--line-strong); }
+.chip.is-active { background: var(--accent); border-color: var(--accent); color: #0a0a0c; font-weight: 700; }
+
+.range {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent) 0%, var(--accent) var(--fill, 0%), rgba(255, 255, 255, 0.14) var(--fill, 0%), rgba(255, 255, 255, 0.14) 100%);
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5.5px;
+  border: 3px solid #0b0b0f;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px rgba(255, 212, 92, 0.9), 0 0 16px rgba(255, 212, 92, 0.35);
+}
+.range::-moz-range-track { height: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
+.range::-moz-range-progress { height: 3px; border-radius: 999px; background: var(--accent); }
+.range::-moz-range-thumb { width: 12px; height: 12px; border: 3px solid #0b0b0f; border-radius: 50%; background: var(--accent); }
+
+.toggles { display: grid; gap: 9px; }
+.toggle { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 10px; cursor: pointer; }
+.toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.toggle span { position: relative; width: 30px; height: 17px; border: 1px solid var(--line); border-radius: 999px; background: #09090d; transition: all 0.2s ease; flex: none; }
+.toggle span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--muted-2); transition: all 0.2s ease; }
+.toggle input:checked + span { border-color: rgba(255, 212, 92, 0.5); background: rgba(255, 212, 92, 0.12); }
+.toggle input:checked + span::after { left: 16px; background: var(--accent); }
+
+.coverage-meter { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.coverage-meter-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; }
+.coverage-meter-head strong { color: var(--accent); font-family: var(--mono); font-size: 14px; font-weight: 500; }
+.coverage-meter-track { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
+.coverage-meter-fill { width: 0; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width 0.35s ease; }
+.panel-note { margin: 0; color: var(--muted-2); font-size: 9px; line-height: 1.6; }
+.shape-note { min-height: 30px; margin-top: 2px; }
+
+.calc-box {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.calc-box p { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-size: 10px; line-height: 1.5; color: var(--muted); }
+.calc-box code { color: var(--accent); font-family: var(--mono); font-size: 10px; white-space: nowrap; }
+.calc-box span { color: #ddd8ca; }
+
+.ray-focus {
+  position: absolute;
+  right: auto;
+  bottom: auto;
+  z-index: 4;
+  width: min(214px, calc(100% - 24px));
+  padding: 7px 8px;
+  border: 1px solid rgba(140, 190, 255, 0.24);
+  border-radius: 10px;
+  background: rgba(5, 8, 12, 0.62);
+  box-shadow: none;
+}
+.ray-focus-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: #9dc8ff; font-family: var(--mono); font-size: 8px; letter-spacing: 0.06em; text-transform: uppercase; }
+.ray-focus-head button { border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+.ray-focus-body { display: grid; gap: 5px; }
+.ray-focus-body .math-row { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 8.5px; line-height: 1.4; }
+.ray-focus-body .math-row code { color: #e8eef8; font-family: var(--mono); font-size: 8.5px; text-align: right; }
+.focus-legend { display: flex; flex-wrap: wrap; gap: 5px 9px; margin-bottom: 5px; color: var(--muted); font-family: var(--mono); font-size: 7px; letter-spacing: .02em; }
+.focus-legend .incoming { color: #8fbcff; }
+.focus-legend .normal { color: #ecece4; }
+.focus-legend .reflected { color: #ffb083; }
+.ray-focus-body .math-solution { margin-top: 4px; color: #dce5f3; font-family: var(--mono); font-size: 8px; line-height: 1.45; }
+.ray-focus-body .math-formula { margin-top: 2px; padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.08); color: #9dc8ff; font-family: var(--mono); font-size: 8px; line-height: 1.45; }
+.lab-stage.is-focus #lab-canvas { cursor: pointer; }
+.lab-focus-hint { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 2; padding: 5px 9px; border: 1px solid rgba(255,255,255,.09); border-radius: 999px; background: rgba(5,5,8,.55); color: var(--muted-2); font-family: var(--mono); font-size: 8px; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; transition: opacity .2s; }
+.btn-wide { width: 100%; flex: none; }
+
+.draw-tools { display: grid; gap: 7px; padding: 9px; border: 1px solid rgba(255, 212, 92, 0.2); border-radius: 9px; background: rgba(255, 212, 92, 0.04); }
+.draw-tools[hidden] { display: none; }
+.draw-tools .control-hint { font-size: 9px; }
+.btn:disabled { opacity: .38; cursor: not-allowed; }
+.btn-wide { width: 100%; flex: none; }
+
+/* About */
+.about { background: linear-gradient(180deg, #08080b, var(--bg)); }
+.about-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 0.9fr); gap: 50px; }
+.about-copy p { margin: 0 0 18px; color: #c2beb4; font-size: 15px; line-height: 1.8; }
+.about-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.about-lists h4 { margin: 0 0 10px; color: var(--accent); font-family: var(--mono); font-size: 9px; letter-spacing: 0.13em; text-transform: uppercase; }
+.about-lists ul { margin: 0; padding: 0; list-style: none; }
+.about-lists li { padding: 5px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.5; }
+
+/* Footer */
+
+.footer { padding: 38px 0 42px; border-top: 1px solid var(--line); }
+.footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; color: var(--muted-2); font-size: 10px; letter-spacing: 0.04em; }
+.footer-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; }
+.footer .brand-mark { width: 20px; height: 20px; font-size: 12px; }
+
+/* Reveal */
+
+.reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.reveal.is-visible { opacity: 1; transform: none; }
+/* Responsive */
+
+@media (max-width: 1100px) {
+  .bench-grid, .penrose-grid, .lab-grid { grid-template-columns: 1fr; }
+  .lab-stage { border-right: 0; border-bottom: 1px solid var(--line); }
+  .lab-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+  .lab-panel .coverage-meter, .lab-panel .panel-note { grid-column: 1 / -1; }
+}
+
+@media (max-width: 980px) {
+  .nav-links { display: none; }
+  .section-head, .about-grid { grid-template-columns: 1fr; gap: 18px; align-items: start; }
+  .cards { grid-template-columns: 1fr; }
+  .card { min-height: 230px; }
+  .hero-console { display: none; }
+  .lab-stage, #lab-canvas { min-height: 520px; }
+  .penrose-stage, #penrose-canvas { min-height: 480px; }
+  .scroll-cue { left: 50%; transform: translateX(-50%); }
+}
+
+@media (max-width: 700px) {
+  .container { width: calc(100% - 32px); }
+  .nav { padding: 14px 18px; }
+  .nav-cta { display: none; }
+  .hero { padding-top: 110px; }
+  .hero-content { width: calc(100% - 32px); max-width: calc(100% - 32px); min-width: 0; }
+  h1 { font-size: clamp(2.3rem, 10.5vw, 3.4rem); line-height: 0.98; max-width: 100%; overflow-wrap: break-word; }
+  .hero .lead { max-width: 100%; min-width: 0; font-size: 0.95rem; overflow-wrap: break-word; }
+  .eyebrow { font-size: 9px; line-height: 1.7; letter-spacing: 0.12em; }
+  .hero-actions .btn { padding: 10px 15px; font-size: 12px; }
+  .section { padding: 84px 0; }
+  .section-tight { padding: 72px 0; }
+  #reflection-canvas { height: 330px; }
+  .vector-panel, .lab-panel { padding: 18px; }
+  .penrose-stage, #penrose-canvas { min-height: 400px; }
+  .penrose-hud { top: 16px; left: 16px; right: 16px; }
+  .penrose-stat strong { font-size: 32px; }
+  .lab-stage, #lab-canvas { min-height: 430px; }
+  .lab-hud { top: 22px; left: 22px; right: 22px; gap: 12px 18px; flex-wrap: wrap; }
+  .lab-hud strong { font-size: 14px; }
+  .lab-hud .hud-main strong { font-size: 22px; }
+  .lab-legend { left: 22px; bottom: 22px; }
+  .lab-status { right: 22px; bottom: 24px; font-size: 8px; }
+  .lab-panel { grid-template-columns: 1fr; padding: 18px; }
+  .about-lists { grid-template-columns: 1fr; }
+  .footer-inner { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .scroll-cue span, .live i { animation: none; }
+  .btn, .card { transition: none; }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.draw-overlay { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.draw-overlay svg { position: absolute; overflow: visible; }
+.draw-overlay .draw-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #fff1bf; border: 2px solid #ffd45c; color: #0a0a0e; font: 8px/9px var(--mono); text-align: center; }
+
+
+
+.circles-section { position: relative; }
+.circles-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.55fr); gap: 22px; align-items: stretch; }
+.circles-card { position: relative; min-height: 520px; overflow: hidden; border: 1px solid var(--line); border-radius: 22px; background: radial-gradient(circle at 50% 50%, #0d1018, #07080d 70%); }
+#circles-canvas { display: block; width: 100%; height: 520px; cursor: grab; }
+#circles-canvas:active { cursor: grabbing; }
+.circles-legend { position: absolute; left: 18px; bottom: 16px; display: flex; gap: 16px; color: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: .05em; text-transform: uppercase; }
+.circles-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.circles-legend .swatch.caustic { background: #ffb36b; box-shadow: 0 0 8px rgba(255, 160, 80, .7); }
+.circles-panel { display: flex; flex-direction: column; gap: 16px; padding: 26px 24px; border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(180deg, rgba(20,22,30,.72), rgba(9,10,15,.72)); }
+.circles-panel h3 { font-size: clamp(26px, 2.4vw, 38px); line-height: 1.05; }
+.circles-panel p { color: var(--muted); font-size: 13px; line-height: 1.65; }
+.circles-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.circles-stats div { display: flex; flex-direction: column; gap: 4px; }
+.circles-stats span { color: var(--muted-2); font-family: var(--mono); font-size: 8px; letter-spacing: .08em; text-transform: uppercase; }
+.circles-stats strong { color: var(--gold); font-family: var(--display); font-size: 22px; font-weight: 400; }
+.circles-note { margin-top: auto; padding: 16px; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; background: rgba(255,255,255,.02); }
+.circles-note span { color: var(--gold); font-family: var(--mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+.circles-note p { margin-top: 8px; font-size: 12px; }
+@media (max-width: 900px) { .circles-grid { grid-template-columns: 1fr; } .circles-card, #circles-canvas { min-height: 420px; height: 420px; } }
+
+
+</style>
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="В начало">
+      <span class="brand-mark">S</span>
+      <span>ОСВЕТИ КОМНАТУ</span>
+    </a>
+    <nav class="nav-links" aria-label="Разделы">
+      <a href="#reflection">Отражение</a>
+      <a href="#problem">Задача</a>
+      <a href="#penrose">Пенроуз</a>
+      <a href="#lab">Лаборатория</a>
+      <a href="#about">О проекте</a>
+    </nav>
+    <a class="nav-cta" href="#lab">Открыть лабораторию</a>
+  </header>
+
+  <main id="top">
+    <section class="hero" id="hero">
+      <div class="hero-canvas-wrap">
+        <canvas id="hero-canvas" aria-label="Комната Пенроуза: лучи распространяются от источника и оставляют тёмную область"></canvas>
+      </div>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-vignette" aria-hidden="true"></div>
+
+      <div class="container hero-content">
+        <p class="eyebrow">Индивидуальный проект · математический бильярд</p>
+        <h1>Почему свет<br>не доходит<br><em>до всех углов?</em></h1>
+        <p class="lead">Зеркальная комната, точечный источник и тени, которые нельзя убрать. Смотрите, как лучи расходятся от источника, двигайте его и считайте, какая часть комнаты остаётся тёмной.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab">Открыть лабораторию <span>↗</span></a>
+          <a class="btn btn-ghost" href="#problem">Как это работает</a>
+        </div>
+      </div>
+
+      <div class="hero-console">
+        <div class="console-head">
+          <span class="live"><i></i> LIVE</span>
+          <span>PENROSE ROOM</span>
+        </div>
+        <div class="console-grid">
+          <div><span>источник</span><b>в кармане</b></div>
+          <div><span>покрытие</span><b id="hero-coverage">—</b></div>
+          <div><span>тень</span><b id="hero-shadow">—</b></div>
+        </div>
+        <div class="console-legend">
+          <span class="legend-item"><i class="swatch light"></i>свет</span>
+        </div>
+      </div>
+
+      <a class="scroll-cue" href="#reflection" aria-label="Листать вниз"><span></span>листайте</a>
+    </section>
+
+    <section class="section" id="reflection">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">01 · Закон отражения</p>
+            <h2>Всё начинается<br>с одного правила</h2>
+          </div>
+          <p class="section-note">Угол падения равен углу отражения. Луч, нормаль и отражённый луч лежат в одной плоскости. Двигайте курсор по зеркалу — траектория и векторы перестраиваются.</p>
+        </div>
+
+        <div class="bench-grid">
+          <div class="canvas-card reflection-card reveal">
+            <canvas id="reflection-canvas" aria-label="Схема отражения: падающий луч d, нормаль n и отражённый луч d′"></canvas>
+            <div class="canvas-caption">
+              <span>α = β</span>
+              <span id="reflection-angle">угол: —</span>
+            </div>
+          </div>
+
+          <aside class="vector-panel reveal">
+            <p class="eyebrow">Векторная запись</p>
+            <h3>Что означают d, n и d′</h3>
+            <div class="formula-big">d′ = d − 2(d · n)n</div>
+            <div class="vector-rows">
+              <div class="vector-row">
+                <span><b>d</b> — направление падающего луча</span>
+                <code id="vec-d">—</code>
+              </div>
+              <div class="vector-row">
+                <span><b>n</b> — единичная нормаль к зеркалу</span>
+                <code id="vec-n">(0.00; −1.00)</code>
+              </div>
+              <div class="vector-row">
+                <span><b>d · n</b> — проекция d на нормаль</span>
+                <code id="vec-dot">—</code>
+              </div>
+              <div class="vector-row">
+                <span><b>d′</b> — направление после отражения</span>
+                <code id="vec-r">—</code>
+              </div>
+            </div>
+            <div class="vector-note">
+              <p>d — не "просто число": это единичный вектор текущего отрезка. Его координаты получаются из двух точек:</p>
+              <div class="calc-box">
+                <p><span>d = (точка удара − источник) / длина</span><code id="calc-d">—</code></p>
+                <p><span>d · n = d<sub>x</sub>n<sub>x</sub> + d<sub>y</sub>n<sub>y</sub></span><code id="calc-dot">—</code></p>
+                <p><span>d′ = d − 2(d · n)n</span><code id="calc-r">—</code></p>
+              </div>
+              <p class="example">Пример: n = (0; −1), d = (0.60; 0.80). Тогда d · n = 0.60·0 + 0.80·(−1) = −0.80, а d′ = (0.60; −0.80).</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="problem">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">02 · Задача об освещаемости</p>
+            <h2>Выпуклая комната<br>видит всё. Невыпуклая — нет.</h2>
+          </div>
+          <p class="section-note">Прямоугольник, круг и эллипс выпуклы: из любой точки видна любая другая, поэтому прямой луч освещает всю комнату. Интерес начинается там, где появляются карманы и повороты.</p>
+        </div>
+
+        <div class="cards">
+          <article class="card reveal">
+            <div class="card-top"><span class="card-num">01</span><span class="card-value">≈ 100%</span></div>
+            <h3>Прямоугольник</h3>
+            <p>Выпуклая комната. Любая точка видна напрямую; отражения только добавляют узор.</p>
+            <span class="card-tag">полное покрытие</span>
+          </article>
+          <article class="card reveal">
+            <div class="card-top"><span class="card-num">02</span><span class="card-value">≈ 100%</span></div>
+            <h3>Круг</h3>
+            <p>Каустика — красивый узор отражённых лучей, но тени она не создаёт: прямой луч доходит до каждой точки.</p>
+            <span class="card-tag">каустика ≠ тень</span>
+          </article>
+          <article class="card card-accent reveal">
+            <div class="card-top"><span class="card-num">03</span><span class="card-value">≈ 39%</span></div>
+            <h3>Комната Пенроуза</h3>
+            <p>Источник в левом кармане — и большая часть комнаты остаётся тёмной. Это не сбой: так устроена геометрия.</p>
+            <span class="card-tag">устойчивая тень</span>
+          </article>
+        </div>
+        <p class="footnote reveal">Числа получены трассировкой лучей на этой странице; они зависят от положения источника и числа лучей.</p>
+      </div>
+    </section>
+
+    <section class="section section-tight" id="penrose">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">03 · Комната Пенроуза</p>
+            <h2>Свет можно<br>поймать в ловушку</h2>
+          </div>
+          <p class="section-note">В 1958 году Роджер Пенроуз построил комнату с зеркальными стенами, в которой часть пространства остаётся тёмной. Верхняя и нижняя границы — половины эллипсов, по бокам — небольшие карманы.</p>
+        </div>
+
+        <div class="penrose-grid">
+          <div class="penrose-stage reveal">
+            <canvas id="penrose-canvas" aria-label="Комната Пенроуза: лучи из левого кармана оставляют нижнюю часть комнаты тёмной"></canvas>
+            <div class="penrose-hud">
+              <div class="penrose-stat"><strong id="penrose-coverage">—</strong><span>покрытие</span></div>
+              <div class="shadow-chip"><i></i><span>тень</span><b id="penrose-shadow">—</b></div>
+            </div>
+            <div class="penrose-legend">
+              <span class="legend-item"><i class="swatch light"></i>луч</span>
+                </div>
+          </div>
+
+          <aside class="penrose-copy reveal">
+            <p class="dropcap">Луч из левого кармана почти не попадает в нижнюю часть комнаты. Тень не исчезает при добавлении лучей — она связана с формой границы.</p>
+            <div class="steps">
+              <div class="step"><span>01</span><p>Верхняя и нижняя стены — половины эллипсов.</p></div>
+              <div class="step"><span>02</span><p>Боковые карманы разворачивают лучи в сторону.</p></div>
+              <div class="step"><span>03</span><p>В нижнюю часть комнаты лучи почти не попадают.</p></div>
+            </div>
+            <div class="button-row">
+              <button class="btn btn-small" id="penrose-replay">Повторить лучи <span>↻</span></button>
+              <a class="btn btn-small btn-ghost" href="#lab">Открыть в лаборатории</a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section lab-section" id="lab">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">04 · Лаборатория</p>
+            <h2>Освети<br>комнату</h2>
+          </div>
+          <p class="section-note">Выберите форму, перетащите источник и запустите лучи. В математической модели — бесконечное число лучей и отражений. Ползунки ниже задают только визуализацию.</p>
+        </div>
+
+        <div class="lab-shell reveal">
+          <div class="lab-topbar">
+            <div class="lab-title">
+              <span class="live"><i></i> LIVE</span>
+              <span id="lab-title">ЛАБОРАТОРИЯ · ПЕНРОУЗ</span>
+            </div>
+            <div class="lab-top-actions">
+              <button class="btn btn-small btn-accent" id="beam-play">Запустить лучи <span>▶</span></button>
+              <button class="btn btn-small" id="beam-pause">Пауза</button>
+              <button class="btn btn-small" id="lab-reset">Сброс</button>
+            </div>
+          </div>
+
+          <div class="lab-grid">
+            <div class="lab-stage">
+              <canvas id="lab-canvas" aria-label="Интерактивная лаборатория: комната, лучи, источник и карта покрытия"></canvas>
+              <div class="draw-overlay" id="draw-overlay" aria-hidden="true"></div>
+              <div class="lab-hud">
+                <div class="hud-main"><span>покрытие площади</span><strong id="lab-coverage">—</strong></div>
+                <div><span>тень</span><strong id="lab-shadow">—</strong></div>
+                <div><span>тёмная точка</span><strong id="lab-point">—</strong></div>
+                <div><span>лучей в расчёте</span><strong id="lab-rays-used">—</strong></div>
+                <div><span>расчёт</span><strong id="lab-time">—</strong></div>
+              </div>
+              <div class="lab-legend">
+                <span class="legend-item"><i class="swatch light"></i>свет</span>
+                      <span class="legend-item"><i class="swatch source"></i>источник</span>
+              </div>
+              <div class="lab-status" id="lab-status">готово</div>
+              <div class="lab-focus-hint" id="lab-focus-hint">наведите на луч · клик — разбор</div>
+              <div class="ray-focus" id="ray-focus" hidden>
+                <div class="ray-focus-head">
+                  <span id="ray-focus-title">разбор луча</span>
+                </div>
+                <div class="ray-focus-body" id="ray-focus-body"></div>
+              </div>
+            </div>
+
+            <aside class="lab-panel">
+              <div class="control-group">
+                <span class="control-label">Форма комнаты</span>
+                <div class="chips" id="shape-chips">
+                  <button class="chip is-active" data-shape="penrose">Пенроуз</button>
+                  <button class="chip" data-shape="tokarsky">Токарский</button>
+                  <button class="chip" data-shape="ushape">П-комната</button>
+                  <button class="chip" data-shape="ellipse">Эллипс</button>
+                  <button class="chip" data-shape="koch">Снежинка Коха</button>
+                  <button class="chip" data-shape="spiral">Спираль</button>
+                  <button class="chip" data-shape="comb">Гребёнка</button>
+                  <button class="chip" data-shape="ring">Кольцо</button>
+                  <button class="chip" data-shape="circles">Круги</button>
+                  <button class="chip" data-shape="circular">Круговая комната</button>
+                  <button class="chip" data-shape="custom">Своя фигура</button>
+                </div>
+                <p class="control-hint shape-note" id="shape-note">Комната Пенроуза: большая тёмная область.</p>
+                <div class="draw-tools" id="draw-tools" hidden>
+                  <p class="control-hint">Клик — точка, Enter — замкнуть, Ctrl+Z — убрать последнюю точку.</p>
+                  <div class="button-row">
+                    <button class="btn btn-small btn-accent" id="draw-finish">Замкнуть</button>
+                    <button class="btn btn-small" id="draw-undo">Точка назад</button>
+                    <button class="btn btn-small" id="draw-cancel">Отмена</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <span class="control-label">Источник</span>
+                <div class="button-row">
+                  <button class="btn btn-small" id="source-center">В центр</button>
+                </div>
+                <p class="control-hint" id="source-hint">Кликните по комнате или перетащите источник.</p>
+              </div>
+
+              <div class="control-group">
+                <label class="control-label" for="lab-rays">Лучей <span id="lab-rays-value">8</span></label>
+                <input class="range" id="lab-rays" type="range" min="8" max="2400" step="1" value="8">
+              </div>
+
+              <div class="control-group">
+                <label class="control-label" for="lab-depth">Отражений <span id="lab-depth-value">15</span></label>
+                <input class="range" id="lab-depth" type="range" min="1" max="30" step="1" value="15">
+              </div>
+
+              <div class="control-group">
+                <label class="control-label" for="lab-speed">Скорость анимации <span id="lab-speed-value">1.0×</span></label>
+                <input class="range" id="lab-speed" type="range" min="0.1" max="3" step="0.1" value="1">
+              </div>
+
+              <div class="coverage-meter">
+                <div class="coverage-meter-head"><span>Освещённая площадь</span><strong id="lab-coverage-2">—</strong></div>
+                <div class="coverage-meter-track"><div class="coverage-meter-fill" id="lab-coverage-fill"></div></div>
+              </div>
+
+              <p class="panel-note" id="lab-note">Сетка покрытия 260 × 260. Для расчёта используются все лучи, для показа — около 35.</p>
+              <button class="btn btn-primary btn-wide" id="source-random">Случайный источник</button>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section about" id="about">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">05 · О проекте</p>
+            <h2>Математический бильярд<br>как лаборатория</h2>
+          </div>
+          <p class="section-note">Индивидуальный проект первого курса. Цель — интерактивная веб-лаборатория для исследования освещаемости зеркальных комнат точечным источником.</p>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-copy reveal">
+            <p>В основе страницы — закон отражения, трассировка лучей и карта покрытия. Пользователь выбирает форму комнаты, ставит точечный источник и видит, какие области остаются тёмными.</p>
+            <p>Работа показывает разницу между выпуклыми и невыпуклыми комнатами: в первых любая точка видна напрямую, во вторых появляются карманы, до которых свет может не дойти.</p>
+          </div>
+
+          <div class="about-lists reveal">
+            <div>
+              <h4>Что внутри</h4>
+              <ul>
+                <li>9 готовых форм и своя фигура</li>
+                <li>анимированные лучи и карта покрытия</li>
+                <li>разбор одного луча с расчётом отражений</li>
+                <li>клик по лучу и разбор отражений</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Ограничения</h4>
+              <ul>
+                <li>двумерная модель</li>
+                <li>идеальные зеркала, геометрическая оптика</li>
+                <li>дискретная сетка и конечное число лучей</li>
+                <li>без толщины луча и дифракции</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Источники</h4>
+              <ul>
+                <li>Penrose, 1958 — задача об освещаемости</li>
+                <li>Wikimedia Commons — SVG комнаты (CMG Lee)</li>
+                <li>MDN Web Docs — Canvas API</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand"><span class="brand-mark">S</span> ОСВЕТИ КОМНАТУ</div>
+      <p>Индивидуальный проект · Математический бильярд · 2026</p>
+      <p>Глазов Михаил, группа 735 · ГБПОУ КК КМСК</p>
+    </div>
+  </footer>
+
+  <div id="debug" hidden></div>
+  <script>
+(function (global) {
+  "use strict";
+
+  const TAU = Math.PI * 2;
+  const EPS = 1e-7;
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function makePenrose(k) {
+    k = clamp(k === undefined ? 1 : k, 0, 1);
+    const outer = 40 + 10 * k;
+    const small = 5 * k;
+    const points = [];
+    const push = (x, y) => {
+      const last = points[points.length - 1];
+      if (!last || Math.hypot(x - last[0], y - last[1]) > EPS) points.push([x, y]);
+    };
+
+    push(-40, -10);
+    push(-40, -2);
+    push(-outer, -2);
+    push(-outer, -10);
+    for (let i = 1; i <= 72; i += 1) {
+      const t = Math.PI + Math.PI * i / 72;
+      push(outer * Math.cos(t), -10 + 30 * Math.sin(t));
+    }
+    push(outer, -2);
+    push(40, -2);
+    push(40, -10);
+    if (small > 1e-6) {
+      for (let i = 1; i <= 24; i += 1) {
+        const t = -Math.PI / 2 - Math.PI * i / 24;
+        push(40 + small * Math.cos(t), 10 * Math.sin(t));
+      }
+    }
+    push(40, 2);
+    push(outer, 2);
+    push(outer, 10);
+    for (let i = 1; i <= 72; i += 1) {
+      const t = Math.PI * i / 72;
+      push(outer * Math.cos(t), 10 + 30 * Math.sin(t));
+    }
+    push(-outer, 2);
+    push(-40, 2);
+    push(-40, 10);
+    if (small > 1e-6) {
+      for (let i = 1; i <= 24; i += 1) {
+        const t = Math.PI / 2 - Math.PI * i / 24;
+        push(-40 + small * Math.cos(t), 10 * Math.sin(t));
+      }
+    }
+    if (Math.hypot(points[0][0] - points[points.length - 1][0],
+                   points[0][1] - points[points.length - 1][1]) < EPS) {
+      points.pop();
+    }
+    return points;
+  }
+
+  function makeRectangle(width, height) {
+    width = width || 100;
+    height = height || 70;
+    const hw = width / 2;
+    const hh = height / 2;
+    return [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]];
+  }
+
+  function makeCircle(radius, count) {
+    radius = radius || 40;
+    count = count || 180;
+    const points = [];
+    for (let i = 0; i < count; i += 1) {
+      const t = TAU * i / count;
+      points.push([radius * Math.cos(t), radius * Math.sin(t)]);
+    }
+    return points;
+  }
+
+  function makeEllipse(rx, ry, count) {
+    rx = rx || 50;
+    ry = ry || 35;
+    count = count || 180;
+    const points = [];
+    for (let i = 0; i < count; i += 1) {
+      const t = TAU * i / count;
+      points.push([rx * Math.cos(t), ry * Math.sin(t)]);
+    }
+    return points;
+  }
+
+  function parseSvgPath(path) {
+    const tokens = path.trim().split(/\s+/);
+    let index = 0;
+    let x = 0;
+    let y = 0;
+    const points = [];
+    while (index < tokens.length) {
+      const command = tokens[index++];
+      if (command === "M") {
+        x = Number(tokens[index++]);
+        y = Number(tokens[index++]);
+        points.push([x, y]);
+      } else if (command === "h") {
+        x += Number(tokens[index++]);
+        points.push([x, y]);
+      } else if (command === "v") {
+        y += Number(tokens[index++]);
+        points.push([x, y]);
+      } else if (command === "l") {
+        x += Number(tokens[index++]);
+        y += Number(tokens[index++]);
+        points.push([x, y]);
+      } else if (command !== "Z" && command !== "z") {
+        throw new Error("Unsupported path command: " + command);
+      }
+    }
+    if (points.length > 1) {
+      const first = points[0];
+      const last = points[points.length - 1];
+      if (first[0] === last[0] && first[1] === last[1]) points.pop();
+    }
+    return points;
+  }
+
+  const TOKARSKY_PATH =
+    "M 0 20 h 10 v 10 h 10 v 10 l 10 -10 h 10 v 10 l 10 -10 h 10 v 10 l 10 -10 v -10 h 10 v -10 h -10 " +
+    "l -10 -10 v 10 h -10 v 10 h -20 v -10 h -10 v -10 h -10 v 10 Z";
+  const CASTRO_PATH =
+    "M 0 20 l 10 10 h 10 v 10 l 10 -10 l 10 10 v -10 h 10 l 10 10 v -10 h 10 l 10 -10 h -10 v -10 " +
+    "l -10 -10 v 10 h -10 v 10 h -20 v -10 h -10 v -10 l -10 10 v 10 Z";
+
+  function makeTokarsky() {
+    return parseSvgPath(TOKARSKY_PATH);
+  }
+
+  function makeCastro() {
+    return parseSvgPath(CASTRO_PATH);
+  }
+
+  function makeCross(halfLength, halfWidth) {
+    const length = halfLength || 38;
+    const width = halfWidth || 12;
+    return [
+      [-width, -length], [width, -length], [width, -width], [length, -width],
+      [length, width], [width, width], [width, length], [-width, length],
+      [-width, width], [-length, width], [-length, -width], [-width, -width],
+    ];
+  }
+
+  function makeStar(points, outer, inner) {
+    const count = points || 5;
+    const outerRadius = outer || 52;
+    const innerRadius = inner || 23;
+    const polygon = [];
+    for (let index = 0; index < count * 2; index += 1) {
+      const radius = index % 2 === 0 ? outerRadius : innerRadius;
+      const angle = -Math.PI / 2 + index * Math.PI / count;
+      polygon.push([radius * Math.cos(angle), radius * Math.sin(angle)]);
+    }
+    return polygon;
+  }
+
+  function makeUshapedRoom() {
+    return [
+      [-40, -30], [40, -30], [40, 30], [25, 30], [25, -15],
+      [-25, -15], [-25, 30], [-40, 30],
+    ];
+  }
+
+  function makeHeart(scale) {
+    const size = scale || 2.3;
+    const points = [];
+    for (let i = 0; i < 180; i += 1) {
+      const t = TAU * i / 180;
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      points.push([x * size, y * size]);
+    }
+    return points;
+  }
+
+  function makeKeyholeRoom() {
+    const width = 4;
+    const radius = 30;
+    const top = 86;
+    const junction = Math.sqrt(radius * radius - width * width);
+    const start = Math.atan2(junction, -width);
+    const end = Math.atan2(junction, width) + TAU;
+    const points = [[-width, top], [-width, junction]];
+    for (let i = 1; i <= 120; i += 1) {
+      const angle = start + (end - start) * i / 120;
+      points.push([radius * Math.cos(angle), radius * Math.sin(angle)]);
+    }
+    points.push([width, junction], [width, top]);
+    return points;
+  }
+
+  function makeBlobRoom() {
+    const points = [];
+    for (let i = 0; i < 180; i += 1) {
+      const angle = TAU * i / 180;
+      const radius = 35 + 11 * Math.cos(5 * angle) + 7 * Math.sin(3 * angle) - 5 * Math.cos(2 * angle);
+      points.push([radius * Math.cos(angle), radius * Math.sin(angle)]);
+    }
+    return points;
+  }
+
+  function makeSpiralRoom(turns, base, growth, width) {
+    const revolutions = turns || 2.2;
+    const inner = base || 12;
+    const step = growth || 11;
+    const thickness = width || 13;
+    const count = 260;
+    const left = [];
+    const right = [];
+    for (let i = 0; i <= count; i += 1) {
+      const theta = revolutions * TAU * i / count;
+      const radius = inner + step * theta;
+      left.push([(radius + thickness / 2) * Math.cos(theta), (radius + thickness / 2) * Math.sin(theta)]);
+      right.push([(radius - thickness / 2) * Math.cos(theta), (radius - thickness / 2) * Math.sin(theta)]);
+    }
+    return left.concat(right.reverse());
+  }
+
+  function makeCombRoom() {
+    const points = [[-70, -45], [70, -45], [70, 45], [56, 45], [56, 12], [42, 12], [42, 45],
+      [28, 45], [28, 12], [14, 12], [14, 45], [0, 45], [0, 12], [-14, 12], [-14, 45],
+      [-28, 45], [-28, 12], [-42, 12], [-42, 45], [-56, 45], [-56, 12], [-70, 12]];
+    return points;
+  }
+
+  function makeRingRoom() {
+    const outer = 62;
+    const inner = 48;
+    const gap = 0.12;
+    const start = -Math.PI / 2 + gap;
+    const end = 3 * Math.PI / 2 - gap;
+    const points = [];
+    for (let i = 0; i <= 180; i += 1) {
+      const angle = start + (end - start) * i / 180;
+      points.push([outer * Math.cos(angle), outer * Math.sin(angle)]);
+    }
+    for (let i = 180; i >= 0; i -= 1) {
+      const angle = start + (end - start) * i / 180;
+      points.push([inner * Math.cos(angle), inner * Math.sin(angle)]);
+    }
+    return points;
+  }
+
+  function makeKochSnowflake(level, radius) {
+    const depth = Math.max(1, Math.min(5, level || 3));
+    const size = radius || 58;
+    let points = [
+      [size * Math.cos(-Math.PI / 2), size * Math.sin(-Math.PI / 2)],
+      [size * Math.cos(Math.PI / 6), size * Math.sin(Math.PI / 6)],
+      [size * Math.cos(5 * Math.PI / 6), size * Math.sin(5 * Math.PI / 6)],
+    ];
+    for (let iteration = 0; iteration < depth; iteration += 1) {
+      const next = [];
+      for (let index = 0; index < points.length; index += 1) {
+        const a = points[index];
+        const b = points[(index + 1) % points.length];
+        const dx = (b[0] - a[0]) / 3;
+        const dy = (b[1] - a[1]) / 3;
+        const p1 = [a[0] + dx, a[1] + dy];
+        const p2 = [a[0] + 2 * dx, a[1] + 2 * dy];
+        const apex = [
+          p1[0] + dx * Math.cos(-Math.PI / 3) - dy * Math.sin(-Math.PI / 3),
+          p1[1] + dx * Math.sin(-Math.PI / 3) + dy * Math.cos(-Math.PI / 3),
+        ];
+        next.push(a, p1, apex, p2);
+      }
+      points = next;
+    }
+    return points;
+  }
+
+  function makeStarRoom(points, outer, inner) {
+    return makeStar(points || 7, outer || 62, inner || 18);
+  }
+
+  function makePeaceRoom() {
+    const outer = 45;
+    const inner = 31;
+    const gap = 0.11;
+    const points = [];
+    const start = -Math.PI / 2 + gap;
+    const end = 3 * Math.PI / 2 - gap;
+    for (let i = 0; i <= 180; i += 1) {
+      const angle = start + (end - start) * i / 180;
+      points.push([outer * Math.cos(angle), outer * Math.sin(angle)]);
+    }
+    const spokeAngles = [Math.PI / 2, 7 * Math.PI / 6, 11 * Math.PI / 6];
+    for (let i = 180; i >= 0; i -= 1) {
+      const angle = start + (end - start) * i / 180;
+      let radius = inner;
+      for (const spoke of spokeAngles) {
+        let delta = Math.atan2(Math.sin(angle - spoke), Math.cos(angle - spoke));
+        radius -= 22 * Math.exp(-(delta * delta) / 0.018);
+      }
+      points.push([radius * Math.cos(angle), radius * Math.sin(angle)]);
+    }
+    return points;
+  }
+
+  function boundsOf(points) {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const [x, y] of points) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
+  }
+
+  function pointAtVertex(points, x, y, tolerance) {
+    const limit = tolerance || 0.03;
+    return points.some((point) => Math.hypot(point[0] - x, point[1] - y) < limit);
+  }
+
+  function edgesOf(points) {
+    const edges = [];
+    for (let i = 0; i < points.length; i += 1) {
+      const a = points[i];
+      const b = points[(i + 1) % points.length];
+      const ex = b[0] - a[0];
+      const ey = b[1] - a[1];
+      const length = Math.hypot(ex, ey);
+      if (length < 1e-9) continue;
+      edges.push({
+        ax: a[0], ay: a[1], bx: b[0], by: b[1],
+        nx: -ey / length, ny: ex / length, length,
+      });
+    }
+    return edges;
+  }
+
+  function pointInPolygon(points, x, y) {
+    let inside = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
+      const xi = points[i][0];
+      const yi = points[i][1];
+      const xj = points[j][0];
+      const yj = points[j][1];
+      if ((yi > y) !== (yj > y) &&
+          x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  function nearestHit(px, py, dx, dy, edges) {
+    let best = null;
+    for (const edge of edges) {
+      const ex = edge.bx - edge.ax;
+      const ey = edge.by - edge.ay;
+      const den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-12) continue;
+      const t = ((edge.ax - px) * ey - (edge.ay - py) * ex) / den;
+      if (t <= 1e-8) continue;
+      const u = ((edge.ax - px) * dy - (edge.ay - py) * dx) / den;
+      if (u < -1e-8 || u > 1 + 1e-8) continue;
+      const qx = px + dx * t;
+      const qy = py + dy * t;
+      const vertex = Math.hypot(qx - edge.ax, qy - edge.ay) < 0.01 ||
+        Math.hypot(qx - edge.bx, qy - edge.by) < 0.01;
+      if (!best || t < best.t) best = { t, edge, vertex };
+    }
+    return best;
+  }
+
+  function trace(room, source, options) {
+    options = options || {};
+    const rays = options.rays || 800;
+    const depth = options.depth || 40;
+    const edges = edgesOf(room);
+    const paths = [];
+    const segments = [];
+    for (let i = 0; i < rays; i += 1) {
+      const angle = (options.angleOffset || 0) + TAU * i / rays;
+      let px = source.x;
+      let py = source.y;
+      let dx = Math.cos(angle);
+      let dy = Math.sin(angle);
+      const path = [[px, py]];
+      for (let d = 0; d < depth; d += 1) {
+        const hit = nearestHit(px, py, dx, dy, edges);
+        if (!hit) break;
+        const qx = px + dx * hit.t;
+        const qy = py + dy * hit.t;
+        if (!pointInPolygon(room, (px + qx) / 2, (py + qy) / 2)) break;
+        path.push([qx, qy]);
+        segments.push([px, py, qx, qy]);
+        if (hit.vertex || pointAtVertex(room, qx, qy, 0.03)) break;
+        const dot = dx * hit.edge.nx + dy * hit.edge.ny;
+        dx -= 2 * dot * hit.edge.nx;
+        dy -= 2 * dot * hit.edge.ny;
+        const norm = Math.hypot(dx, dy) || 1;
+        dx /= norm;
+        dy /= norm;
+        if (!pointInPolygon(room, qx + dx * 1e-4, qy + dy * 1e-4)) break;
+        px = qx + dx * 1e-6;
+        py = qy + dy * 1e-6;
+      }
+      paths.push(path);
+    }
+    return { paths, segments, edges };
+  }
+
+  function penroseWalls() {
+    const walls = [];
+    const line = (ax, ay, bx, by) => {
+      const ex = bx - ax;
+      const ey = by - ay;
+      const length = Math.hypot(ex, ey);
+      if (length < 1e-9) return;
+      walls.push({ type: "line", ax, ay, bx, by, nx: -ey / length, ny: ex / length, length });
+    };
+    const arc = (cx, cy, rx, ry, a0, a1) => {
+      walls.push({ type: "arc", cx, cy, rx, ry, a0, a1 });
+    };
+
+    line(-40, -10, -40, -2);
+    line(-40, -2, -50, -2);
+    line(-50, -2, -50, -10);
+    arc(0, -10, 50, 30, Math.PI, TAU);
+    line(50, -10, 50, -2);
+    line(50, -2, 40, -2);
+    line(40, -2, 40, -10);
+    arc(40, 0, 5, 10, -Math.PI / 2, -3 * Math.PI / 2);
+    line(40, 10, 40, 2);
+    line(40, 2, 50, 2);
+    line(50, 2, 50, 10);
+    arc(0, 10, 50, 30, 0, Math.PI);
+    line(-50, 10, -50, 2);
+    line(-50, 2, -40, 2);
+    line(-40, 2, -40, 10);
+    arc(-40, 0, 5, 10, Math.PI / 2, -Math.PI / 2);
+    return walls;
+  }
+
+  function angleInArc(theta, a0, a1) {
+    const lo = Math.min(a0, a1);
+    const hi = Math.max(a0, a1);
+    let t = theta;
+    while (t < lo) t += TAU;
+    while (t > hi) t -= TAU;
+    return t >= lo - 1e-9 && t <= hi + 1e-9;
+  }
+
+  function nearestHitWalls(px, py, dx, dy, walls) {
+    let best = null;
+    for (const wall of walls) {
+      if (wall.type === "line") {
+        const ex = wall.bx - wall.ax;
+        const ey = wall.by - wall.ay;
+        const den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-12) continue;
+        const t = ((wall.ax - px) * ey - (wall.ay - py) * ex) / den;
+        const u = ((wall.ax - px) * dy - (wall.ay - py) * dx) / den;
+        if (t > 1e-8 && u >= -1e-8 && u <= 1 + 1e-8) {
+          if (!best || t < best.t) best = { t, nx: wall.nx, ny: wall.ny };
+        }
+      } else {
+        const pxr = (px - wall.cx) / wall.rx;
+        const pyr = (py - wall.cy) / wall.ry;
+        const dxr = dx / wall.rx;
+        const dyr = dy / wall.ry;
+        const a = dxr * dxr + dyr * dyr;
+        const b = 2 * (pxr * dxr + pyr * dyr);
+        const c = pxr * pxr + pyr * pyr - 1;
+        const disc = b * b - 4 * a * c;
+        if (disc < 0) continue;
+        const root = Math.sqrt(disc);
+        for (const t of [(-b - root) / (2 * a), (-b + root) / (2 * a)]) {
+          if (t <= 1e-8) continue;
+          const x = px + dx * t;
+          const y = py + dy * t;
+          const theta = Math.atan2((y - wall.cy) / wall.ry, (x - wall.cx) / wall.rx);
+          if (!angleInArc(theta, wall.a0, wall.a1)) continue;
+          const nx = (x - wall.cx) / (wall.rx * wall.rx);
+          const ny = (y - wall.cy) / (wall.ry * wall.ry);
+          const length = Math.hypot(nx, ny);
+          if (!best || t < best.t) best = { t, nx: nx / length, ny: ny / length };
+        }
+      }
+    }
+    return best;
+  }
+
+  function traceWalls(source, walls, rays, depth, angleOffset) {
+    const segments = [];
+    const paths = [];
+    for (let i = 0; i < rays; i += 1) {
+      const angle = (angleOffset || 0) + TAU * i / rays;
+      let px = source.x;
+      let py = source.y;
+      let dx = Math.cos(angle);
+      let dy = Math.sin(angle);
+      const path = [[px, py]];
+      for (let d = 0; d < depth; d += 1) {
+        const hit = nearestHitWalls(px, py, dx, dy, walls);
+        if (!hit) break;
+        const qx = px + dx * hit.t;
+        const qy = py + dy * hit.t;
+        path.push([qx, qy]);
+        segments.push([px, py, qx, qy]);
+        const dot = dx * hit.nx + dy * hit.ny;
+        dx -= 2 * dot * hit.nx;
+        dy -= 2 * dot * hit.ny;
+        const norm = Math.hypot(dx, dy) || 1;
+        dx /= norm;
+        dy /= norm;
+        px = qx + dx * 1e-6;
+        py = qy + dy * 1e-6;
+      }
+      paths.push(path);
+    }
+    return { paths, segments };
+  }
+
+  function pointInObstacle(obstacle, x, y) {
+    if (!obstacle) return false;
+    if (Array.isArray(obstacle)) return obstacle.some((item) => pointInObstacle(item, x, y));
+    return (x - obstacle.x) ** 2 + (y - obstacle.y) ** 2 <= obstacle.r ** 2;
+  }
+
+  function nearestCirclesHit(px, py, dx, dy, obstacles) {
+    let best = null;
+    for (const obstacle of obstacles) {
+      const hit = nearestCircleHit(px, py, dx, dy, obstacle);
+      if (hit && (!best || hit.t < best.t)) best = hit;
+    }
+    return best;
+  }
+
+  function traceWithObstacles(room, source, obstacles, options) {
+    options = options || {};
+    const rays = options.rays || 800;
+    const depth = options.depth || 40;
+    const edges = edgesOf(room);
+    const paths = [];
+    const segments = [];
+    for (let i = 0; i < rays; i += 1) {
+      const angle = (options.angleOffset || 0) + TAU * i / rays;
+      let px = source.x;
+      let py = source.y;
+      let dx = Math.cos(angle);
+      let dy = Math.sin(angle);
+      const path = [[px, py]];
+      for (let d = 0; d < depth; d += 1) {
+        const wallHit = nearestHit(px, py, dx, dy, edges);
+        const circleHit = nearestCirclesHit(px, py, dx, dy, obstacles);
+        let hit = null;
+        let nx = 0;
+        let ny = 0;
+        if (wallHit && (!circleHit || wallHit.t < circleHit.t)) {
+          hit = { t: wallHit.t };
+          nx = wallHit.edge.nx;
+          ny = wallHit.edge.ny;
+        } else if (circleHit) {
+          hit = { t: circleHit.t };
+          nx = circleHit.nx;
+          ny = circleHit.ny;
+        }
+        if (!hit) break;
+        const qx = px + dx * hit.t;
+        const qy = py + dy * hit.t;
+        if (!pointInPolygon(room, (px + qx) / 2, (py + qy) / 2) ||
+            pointInObstacle(obstacles, (px + qx) / 2, (py + qy) / 2)) break;
+        path.push([qx, qy]);
+        segments.push([px, py, qx, qy]);
+        if (wallHit && wallHit.vertex) break;
+        const dot = dx * nx + dy * ny;
+        dx -= 2 * dot * nx;
+        dy -= 2 * dot * ny;
+        const norm = Math.hypot(dx, dy) || 1;
+        dx /= norm;
+        dy /= norm;
+        if (!pointInPolygon(room, qx + dx * 1e-4, qy + dy * 1e-4) ||
+            pointInObstacle(obstacles, qx + dx * 1e-4, qy + dy * 1e-4)) break;
+        px = qx + dx * 1e-6;
+        py = qy + dy * 1e-6;
+      }
+      paths.push(path);
+    }
+    return { paths, segments };
+  }
+
+  function nearestCircleHit(px, py, dx, dy, obstacle) {
+    const ox = px - obstacle.x;
+    const oy = py - obstacle.y;
+    const b = 2 * (ox * dx + oy * dy);
+    const c = ox * ox + oy * oy - obstacle.r * obstacle.r;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    const root = Math.sqrt(disc);
+    for (const t of [(-b - root) / 2, (-b + root) / 2]) {
+      if (t <= 1e-8) continue;
+      const x = px + dx * t;
+      const y = py + dy * t;
+      return {
+        t,
+        nx: (x - obstacle.x) / obstacle.r,
+        ny: (y - obstacle.y) / obstacle.r,
+      };
+    }
+    return null;
+  }
+
+  function traceWithObstacle(room, source, obstacle, options) {
+    options = options || {};
+    const rays = options.rays || 800;
+    const depth = options.depth || 40;
+    const edges = edgesOf(room);
+    const paths = [];
+    const segments = [];
+    for (let i = 0; i < rays; i += 1) {
+      const angle = (options.angleOffset || 0) + TAU * i / rays;
+      let px = source.x;
+      let py = source.y;
+      let dx = Math.cos(angle);
+      let dy = Math.sin(angle);
+      const path = [[px, py]];
+      for (let d = 0; d < depth; d += 1) {
+        const wallHit = nearestHit(px, py, dx, dy, edges);
+        const circleHit = nearestCircleHit(px, py, dx, dy, obstacle);
+        let hit = null;
+        let nx = 0;
+        let ny = 0;
+        if (wallHit && (!circleHit || wallHit.t < circleHit.t)) {
+          hit = { t: wallHit.t };
+          nx = wallHit.edge.nx;
+          ny = wallHit.edge.ny;
+        } else if (circleHit) {
+          hit = { t: circleHit.t };
+          nx = circleHit.nx;
+          ny = circleHit.ny;
+        }
+        if (!hit) break;
+        const qx = px + dx * hit.t;
+        const qy = py + dy * hit.t;
+        if (!pointInPolygon(room, (px + qx) / 2, (py + qy) / 2) ||
+            pointInObstacle(obstacle, (px + qx) / 2, (py + qy) / 2)) break;
+        path.push([qx, qy]);
+        segments.push([px, py, qx, qy]);
+        if (wallHit && wallHit.vertex) break;
+        const dot = dx * nx + dy * ny;
+        dx -= 2 * dot * nx;
+        dy -= 2 * dot * ny;
+        const norm = Math.hypot(dx, dy) || 1;
+        dx /= norm;
+        dy /= norm;
+        if (!pointInPolygon(room, qx + dx * 1e-4, qy + dy * 1e-4) ||
+            pointInObstacle(obstacle, qx + dx * 1e-4, qy + dy * 1e-4)) break;
+        px = qx + dx * 1e-6;
+        py = qy + dy * 1e-6;
+      }
+      paths.push(path);
+    }
+    return { paths, segments };
+  }
+
+  function traceRayWithObstacle(room, source, obstacle, angle, depth) {
+    const edges = edgesOf(room);
+    let px = source.x;
+    let py = source.y;
+    let dx = Math.cos(angle);
+    let dy = Math.sin(angle);
+    const path = [[px, py]];
+    const segments = [];
+    const hits = [];
+    let total = 0;
+    for (let index = 0; index < (depth || 12); index += 1) {
+      const wallHit = nearestHit(px, py, dx, dy, edges);
+      const circleHit = nearestCircleHit(px, py, dx, dy, obstacle);
+      let hit = null;
+      let nx = 0;
+      let ny = 0;
+      if (wallHit && (!circleHit || wallHit.t < circleHit.t)) {
+        hit = { t: wallHit.t };
+        nx = wallHit.edge.nx;
+        ny = wallHit.edge.ny;
+      } else if (circleHit) {
+        hit = { t: circleHit.t };
+        nx = circleHit.nx;
+        ny = circleHit.ny;
+      }
+      if (!hit) break;
+      const qx = px + dx * hit.t;
+      const qy = py + dy * hit.t;
+      const dot = dx * nx + dy * ny;
+      const rx = dx - 2 * dot * nx;
+      const ry = dy - 2 * dot * ny;
+      path.push([qx, qy]);
+      segments.push([px, py, qx, qy]);
+      hits.push({ x: qx, y: qy, nx, ny, dx, dy, dot, rx, ry, index, distance: total + hit.t });
+      if (!walls && (hit.vertex || pointAtVertex(room, qx, qy, 0.03))) break;
+      total += hit.t;
+      dx = rx;
+      dy = ry;
+      const norm = Math.hypot(dx, dy) || 1;
+      dx /= norm;
+      dy /= norm;
+      if (!pointInPolygon(room, qx + dx * 1e-4, qy + dy * 1e-4) ||
+          pointInObstacle(obstacle, qx + dx * 1e-4, qy + dy * 1e-4)) break;
+      px = qx + dx * 1e-6;
+      py = qy + dy * 1e-6;
+    }
+    return { path, segments, hits };
+  }
+
+  function traceRayWithObstacles(room, source, obstacles, angle, depth) {
+    let px = source.x;
+    let py = source.y;
+    let dx = Math.cos(angle);
+    let dy = Math.sin(angle);
+    const path = [[px, py]];
+    const segments = [];
+    const hits = [];
+    let total = 0;
+    for (let index = 0; index < (depth || 12); index += 1) {
+      const wallHit = nearestHit(px, py, dx, dy, edgesOf(room));
+      const circleHit = nearestCirclesHit(px, py, dx, dy, obstacles);
+      let hit = null; let nx = 0; let ny = 0;
+      if (wallHit && (!circleHit || wallHit.t < circleHit.t)) { hit = { t: wallHit.t }; nx = wallHit.edge.nx; ny = wallHit.edge.ny; }
+      else if (circleHit) { hit = { t: circleHit.t }; nx = circleHit.nx; ny = circleHit.ny; }
+      if (!hit) break;
+      const qx = px + dx * hit.t; const qy = py + dy * hit.t;
+      if (!pointInPolygon(room, (px + qx) / 2, (py + qy) / 2) || pointInObstacle(obstacles, (px + qx) / 2, (py + qy) / 2)) break;
+      const dot = dx * nx + dy * ny; const rx = dx - 2 * dot * nx; const ry = dy - 2 * dot * ny;
+      path.push([qx, qy]); segments.push([px, py, qx, qy]);
+      hits.push({ x: qx, y: qy, nx, ny, dx, dy, dot, rx, ry, index, distance: total + hit.t });
+      if (wallHit && wallHit.vertex) break;
+      total += hit.t; px = qx + rx * 1e-6; py = qy + ry * 1e-6; dx = rx; dy = ry;
+    }
+    return { path, segments, hits };
+  }
+
+  function traceRayWalls(source, walls, angle, depth) {
+    let px = source.x;
+    let py = source.y;
+    let dx = Math.cos(angle);
+    let dy = Math.sin(angle);
+    const path = [[px, py]];
+    const segments = [];
+    const hits = [];
+    let total = 0;
+    for (let index = 0; index < (depth || 12); index += 1) {
+      const hit = nearestHitWalls(px, py, dx, dy, walls);
+      if (!hit) break;
+      const qx = px + dx * hit.t;
+      const qy = py + dy * hit.t;
+      const dot = dx * hit.nx + dy * hit.ny;
+      const rx = dx - 2 * dot * hit.nx;
+      const ry = dy - 2 * dot * hit.ny;
+      path.push([qx, qy]);
+      segments.push([px, py, qx, qy]);
+      hits.push({ x: qx, y: qy, nx: hit.nx, ny: hit.ny, dx, dy, dot, rx, ry, index, distance: total + hit.t });
+      total += hit.t;
+      dx = rx;
+      dy = ry;
+      const norm = Math.hypot(dx, dy) || 1;
+      dx /= norm;
+      dy /= norm;
+      px = qx + dx * 1e-6;
+      py = qy + dy * 1e-6;
+    }
+    return { path, segments, hits };
+  }
+
+  function traceRay(room, source, angle, depth, walls) {
+    const edges = walls ? null : edgesOf(room);
+    let px = source.x;
+    let py = source.y;
+    let dx = Math.cos(angle);
+    let dy = Math.sin(angle);
+    const path = [[px, py]];
+    const segments = [];
+    const hits = [];
+    let total = 0;
+    for (let d = 0; d < (depth || 12); d += 1) {
+      const hit = walls
+        ? nearestHitWalls(px, py, dx, dy, walls)
+        : nearestHit(px, py, dx, dy, edges);
+      if (!hit) break;
+      const nx = walls ? hit.nx : hit.edge.nx;
+      const ny = walls ? hit.ny : hit.edge.ny;
+      const qx = px + dx * hit.t;
+      const qy = py + dy * hit.t;
+      if (!pointInPolygon(room, (px + qx) / 2, (py + qy) / 2)) break;
+      const dot = dx * nx + dy * ny;
+      const rx = dx - 2 * dot * nx;
+      const ry = dy - 2 * dot * ny;
+      path.push([qx, qy]);
+      segments.push([px, py, qx, qy]);
+      hits.push({ x: qx, y: qy, nx, ny, dx, dy, dot, rx, ry, index: d, distance: total + hit.t });
+      total += hit.t;
+      if (!pointInPolygon(room, qx + rx * 1e-4, qy + ry * 1e-4)) break;
+      dx = rx;
+      dy = ry;
+      const norm = Math.hypot(dx, dy) || 1;
+      dx /= norm;
+      dy /= norm;
+      px = qx + dx * 1e-6;
+      py = qy + dy * 1e-6;
+    }
+    return { path, segments, hits };
+  }
+
+  class CoverageGrid {
+    constructor(room, resolution, obstacle) {
+      this.room = room;
+      this.obstacle = obstacle || null;
+      this.resolution = resolution || 260;
+      const bounds = boundsOf(room);
+      const pad = Math.max(bounds.width, bounds.height) * 0.02;
+      this.minX = bounds.minX - pad;
+      this.minY = bounds.minY - pad;
+      this.size = Math.max(bounds.width, bounds.height) + 2 * pad;
+      this.cell = this.size / this.resolution;
+      this.interior = new Uint8Array(this.resolution * this.resolution);
+      this.marked = new Uint8Array(this.resolution * this.resolution);
+      this.interiorCount = 0;
+      for (let gy = 0; gy < this.resolution; gy += 1) {
+        for (let gx = 0; gx < this.resolution; gx += 1) {
+          const x = this.minX + (gx + 0.5) * this.cell;
+          const y = this.minY + (gy + 0.5) * this.cell;
+          if (pointInPolygon(room, x, y) && !pointInObstacle(this.obstacle, x, y)) {
+            this.interior[gy * this.resolution + gx] = 1;
+            this.interiorCount += 1;
+          }
+        }
+      }
+    }
+
+    reset() {
+      this.marked.fill(0);
+    }
+
+    toGrid(x, y) {
+      return [
+        clamp(Math.floor((x - this.minX) / this.cell), 0, this.resolution - 1),
+        clamp(Math.floor((y - this.minY) / this.cell), 0, this.resolution - 1),
+      ];
+    }
+
+    markSegment(ax, ay, bx, by) {
+      const [gx0, gy0] = this.toGrid(ax, ay);
+      const [gx1, gy1] = this.toGrid(bx, by);
+      const dx = gx1 - gx0;
+      const dy = gy1 - gy0;
+      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) * 2));
+      for (let i = 0; i <= steps; i += 1) {
+        const t = i / steps;
+        const gx = Math.round(gx0 + dx * t);
+        const gy = Math.round(gy0 + dy * t);
+        if (gx >= 0 && gx < this.resolution && gy >= 0 && gy < this.resolution) {
+          this.marked[gy * this.resolution + gx] = 1;
+        }
+      }
+    }
+
+    finish() {
+      let markedCount = 0;
+      const darkCells = [];
+      for (let gy = 0; gy < this.resolution; gy += 1) {
+        for (let gx = 0; gx < this.resolution; gx += 1) {
+          const index = gy * this.resolution + gx;
+          if (!this.interior[index]) continue;
+          if (this.marked[index]) markedCount += 1;
+          else darkCells.push([gx, gy]);
+        }
+      }
+      const coverage = this.interiorCount ? markedCount / this.interiorCount : 0;
+      return {
+        coverage,
+        markedCount,
+        interiorCount: this.interiorCount,
+        darkCells,
+        resolution: this.resolution,
+        minX: this.minX,
+        minY: this.minY,
+        size: this.size,
+        cell: this.cell,
+      };
+    }
+  }
+
+  function coverage(room, source, options) {
+    options = options || {};
+    const grid = new CoverageGrid(room, options.resolution || 240);
+    const result = trace(room, source, {
+      rays: options.rays || 1000,
+      depth: options.depth || 35,
+    });
+    for (const segment of result.segments) {
+      grid.markSegment(segment[0], segment[1], segment[2], segment[3]);
+    }
+    return grid.finish();
+  }
+
+  function randomPointInRoom(room, rng, obstacle) {
+    const random = rng || Math.random;
+    const bounds = boundsOf(room);
+    for (let i = 0; i < 200; i += 1) {
+      const x = bounds.minX + random() * bounds.width;
+      const y = bounds.minY + random() * bounds.height;
+      if (pointInPolygon(room, x, y) && !pointInObstacle(obstacle, x, y)) return { x, y };
+    }
+    return { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 };
+  }
+
+  const api = {
+    TAU,
+    clamp,
+    makePenrose,
+    makeRectangle,
+    makeCircle,
+    makeEllipse,
+    makeTokarsky,
+    makeCastro,
+    makeCross,
+    makeStar,
+    makeUshapedRoom,
+    makeHeart,
+    makeKeyholeRoom,
+    makeBlobRoom,
+    makePeaceRoom,
+    makeKochSnowflake,
+    makeStarRoom,
+    makeSpiralRoom,
+    makeCombRoom,
+    makeRingRoom,
+    parseSvgPath,
+    TOKARSKY_LIGHT: [20, 20],
+    TOKARSKY_DARK: [60, 20],
+    CASTRO_LIGHT: [20, 20],
+    CASTRO_DARK: [60, 20],
+    boundsOf,
+    edgesOf,
+    pointInPolygon,
+    trace,
+    penroseWalls,
+    traceWalls,
+    traceRay,
+    traceRayWalls,
+    nearestHitWalls,
+    pointInObstacle,
+    traceWithObstacle,
+    traceWithObstacles,
+    traceRayWithObstacles,
+    traceRayWithObstacle,
+    CoverageGrid,
+    coverage,
+    randomPointInRoom,
+  };
+
+  global.BilliardEngine = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</script>
+  <script>
+(function () {
+  "use strict";
+
+  const E = window.BilliardEngine;
+  const $ = (selector, root) => (root || document).querySelector(selector);
+  const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
+  const TAU = Math.PI * 2;
+
+  const SHAPES = {
+    penrose: {
+      label: "Пенроуз",
+      make: () => E.makePenrose(1),
+      walls: () => E.penroseWalls(),
+      source: { x: 0, y: 0 },
+      note: "Комната Пенроуза: источник в центре освещает почти всё, в карманах остаётся устойчивая тень.",
+    },
+    tokarsky: {
+      label: "Токарский",
+      make: () => E.makeTokarsky(),
+      walls: null,
+      source: { x: 20, y: 20 },
+      darkPoint: { x: 60, y: 20 },
+      note: "26 стен. При источнике в (20; 20) точка (60; 20) не освещается ни одним лучом — это точечная тень Токарского.",
+    },
+    ushape: {
+      label: "П-комната",
+      make: () => E.makeUshapedRoom(),
+      walls: null,
+      source: { x: -32, y: 0 },
+      note: "П-образная комната: форма сложная, но при достаточном числе отражений покрытие полное.",
+    },
+    ellipse: {
+      label: "Эллипс",
+      make: () => E.makeEllipse(50, 35, 240),
+      walls: null,
+      source: { x: 35.7, y: 0 },
+      note: "Эллипс: отражённые лучи образуют каустику, но тени не создают — покрытие полное.",
+    },
+    koch: {
+      label: "Снежинка Коха",
+      make: () => E.makeKochSnowflake(4, 68),
+      walls: null,
+      source: { x: 5, y: 4 },
+      note: "Фрактальный многоугольник: острые зубцы и глубокие карманы.",
+    },
+    spiral: {
+      label: "Спираль",
+      make: () => E.makeSpiralRoom(2.2, 12, 11, 13),
+      walls: null,
+      source: { x: 10, y: 0 },
+      note: "Большая спиральная комната: длинный коридор с многократными отражениями.",
+    },
+    comb: {
+      label: "Гребёнка",
+      make: () => E.makeCombRoom(),
+      walls: null,
+      source: { x: 0, y: 30 },
+      note: "Широкая комната с глубокими зубцами и узкими карманами.",
+    },
+    ring: {
+      label: "Кольцо",
+      make: () => E.makeRingRoom(),
+      walls: null,
+      source: { x: 0, y: 55 },
+      note: "Кольцевой коридор с разрезом; лучи идут по кольцу.",
+    },
+    circles: {
+      label: "Круги",
+      make: () => E.makeRectangle(200, 160),
+      walls: null,
+      source: { x: 0, y: 0 },
+      obstacles: [
+        { x: -55, y: -35, r: 25 }, { x: 0, y: -52, r: 27 }, { x: 55, y: -35, r: 25 },
+        { x: -55, y: 35, r: 25 }, { x: 0, y: 52, r: 27 }, { x: 55, y: 35, r: 25 },
+        { x: -28, y: 2, r: 7 }, { x: 28, y: 2, r: 7 }, { x: -28, y: 72, r: 6 }, { x: 28, y: 72, r: 6 },
+      ],
+      note: "Комната, заполненная кругами разных размеров; между ними остаются промежутки.",
+    },
+    circular: {
+      label: "Круговая комната",
+      make: () => E.makeCircle(72, 240),
+      walls: null,
+      source: { x: 0, y: 0 },
+      obstacles: [{ x: 0, y: 42, r: 7 }, { x: 0, y: -42, r: 7 }],
+      note: "Круглая комната с двумя малыми зеркальными кругами: каустика-бабочка.",
+    },
+    custom: {
+      label: "Своя фигура",
+      make: null,
+      walls: null,
+      source: { x: 0, y: 0 },
+      note: "Пользовательский контур: нарисуйте его кликами, замкните Enter, отмените точку Ctrl+Z.",
+    },
+  };
+
+  const state = {
+    shape: "penrose",
+    room: null,
+    walls: null,
+    grid: null,
+    source: { x: 0, y: 0 },
+    darkPoint: null,
+    obstacle: null,
+    obstacles: [],
+    last: null,
+    rays: 8,
+    depth: 15,
+    speed: 1,
+    dragging: false,
+    dragRaf: 0,
+    traceTimer: 0,
+    traceMs: 0,
+    hoverRay: null,
+    preview: null,
+    drawing: false,
+    drawPoints: [],
+    drawScreenPoints: [],
+    drawHover: null,
+    previousShape: "penrose",
+    focus: {
+      active: false,
+      angle: 0,
+      path: [],
+      hits: [],
+      front: 0,
+      current: 0,
+      phase: "idle",
+      paused: false,
+      raf: 0,
+      timer: 0,
+      duration: 2200,
+      rayIndex: -1,
+    },
+    beam: { front: null, running: false, paused: false, raf: 0, maxLen: 0, progress: 0, lastTime: 0, base: 0 },
+    reflectionX: null,
+  };
+
+  const hero = {
+    room: null,
+    result: null,
+      source: { x: -45, y: -6 },
+    beam: { front: null, running: false, raf: 0, maxLen: 0 },
+  };
+
+  const penrose = {
+    room: null,
+    result: null,
+      source: { x: -45, y: 6 },
+    beam: { front: null, running: false, raf: 0, maxLen: 0 },
+  };
+
+
+
+  const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function fitCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, canvas.clientWidth || canvas.parentElement.clientWidth || 1);
+    const h = Math.max(1, canvas.clientHeight || canvas.parentElement.clientHeight || 1);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function viewFor(room, w, h, offsetX, zoom) {
+    const bounds = E.boundsOf(room);
+    const pad = Math.min(w, h) * 0.075;
+    const scale = Math.min((w - 2 * pad) / bounds.width, (h - 2 * pad) / bounds.height) * (zoom || 1);
+    const cx = (bounds.minX + bounds.maxX) / 2;
+    const cy = (bounds.minY + bounds.maxY) / 2;
+    return {
+      scale,
+      ox: w / 2 - cx * scale + (offsetX || 0),
+      oy: h / 2 + cy * scale,
+      toScreen: (point) => [w / 2 - cx * scale + (offsetX || 0) + point[0] * scale, h / 2 + cy * scale - point[1] * scale],
+    };
+  }
+
+  function tracePath(ctx, points, view) {
+    points.forEach((point, index) => {
+      const [x, y] = view.toScreen(point);
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+  }
+
+  function prepareDisplay(result, count) {
+    const step = Math.max(1, Math.ceil(result.paths.length / (count || 140)));
+    let maxLen = 0;
+    const display = [];
+    result.paths.forEach((path, sourceIndex) => {
+      if (sourceIndex % step !== 0) return;
+      const segs = [];
+      let total = 0;
+      for (let i = 0; i < path.length - 1; i += 1) {
+        const a = path[i];
+        const b = path[i + 1];
+        const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (length < 1e-9) continue;
+        segs.push({ a, b, d0: total, d1: total + length });
+        total += length;
+      }
+      if (total > maxLen) maxLen = total;
+      const first = segs[0];
+      display.push({
+        segs,
+        total,
+        index: sourceIndex,
+        angle: first
+          ? Math.atan2(first.b[1] - first.a[1], first.b[0] - first.a[0])
+          : TAU * sourceIndex / result.paths.length,
+      });
+    });
+    result.display = display;
+    result.maxLen = maxLen;
+  }
+
+  function drawSource(ctx, x, y, radius) {
+    const r = radius || 9;
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
+    glow.addColorStop(0, "rgba(255, 251, 225, 0.98)");
+    glow.addColorStop(0.14, "rgba(255, 228, 145, 0.65)");
+    glow.addColorStop(0.5, "rgba(255, 196, 90, 0.12)");
+    glow.addColorStop(1, "rgba(255, 196, 90, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 5, 0, TAU);
+    ctx.fill();
+
+    ctx.fillStyle = "#fff9dc";
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(2, r * 0.48), 0, TAU);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255, 212, 92, 0.7)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.stroke();
+  }
+
+  function drawDarkPoint(ctx, view, point) {
+    const [x, y] = view.toScreen([point.x, point.y]);
+    ctx.save();
+    ctx.strokeStyle = "rgba(235, 235, 235, 0.9)";
+    ctx.fillStyle = "rgba(235, 235, 235, 0.08)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, y, 12, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 3.2, 0, TAU);
+    ctx.fillStyle = "#d9e9ff";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(235, 235, 235, 0.4)";
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath();
+    ctx.arc(x, y, 20, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+    drawPill(ctx, "тёмная точка", x + 82, y - 26, "rgba(235, 235, 235, 0.95)");
+  }
+
+  function drawBeam(ctx, view, display, front, options) {
+    if (!display || !display.length) return;
+    const heads = [];
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = options.rayColor || "rgba(255, 236, 175, 0.16)";
+    ctx.lineWidth = options.rayWidth || 0.9;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (const path of display) {
+      for (const seg of path.segs) {
+        if (front !== null && seg.d0 > front) break;
+        const a = view.toScreen(seg.a);
+        let b;
+        if (front !== null && front < seg.d1) {
+          const t = (front - seg.d0) / (seg.d1 - seg.d0);
+          b = view.toScreen([
+            seg.a[0] + (seg.b[0] - seg.a[0]) * t,
+            seg.a[1] + (seg.b[1] - seg.a[1]) * t,
+          ]);
+          heads.push(b);
+        } else {
+          b = view.toScreen(seg.b);
+        }
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
+      }
+    }
+    ctx.stroke();
+
+    if (options.glow !== false) {
+      ctx.strokeStyle = options.glowColor || "rgba(255, 250, 225, 0.08)";
+      ctx.lineWidth = (options.rayWidth || 0.9) * 3.2;
+      ctx.stroke();
+    }
+
+    if (heads.length && options.heads !== false) {
+      const stride = Math.max(1, Math.round(heads.length / 55));
+      for (let i = 0; i < heads.length; i += stride) {
+        const [x, y] = heads[i];
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, 5);
+        glow.addColorStop(0, "rgba(255, 250, 224, 0.95)");
+        glow.addColorStop(0.35, "rgba(255, 226, 140, 0.45)");
+        glow.addColorStop(1, "rgba(255, 226, 140, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawScene(canvas, room, source, result, options) {
+    options = options || {};
+    const { ctx, w, h } = fitCanvas(canvas);
+    const view = viewFor(room, w, h, options.offsetX || 0, options.zoom || 1);
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.beginPath();
+    tracePath(ctx, room, view);
+    ctx.closePath();
+    ctx.fillStyle = options.fill || "#0a0a0e";
+    ctx.fill();
+
+    if (options.coverageGlow) {
+      ctx.save();
+      ctx.beginPath();
+      tracePath(ctx, room, view);
+      ctx.closePath();
+      ctx.clip();
+      ctx.fillStyle = "rgba(255, 212, 92, 0.045)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.clip();
+    const inner = ctx.createRadialGradient(w * 0.5, h * 0.55, 10, w * 0.5, h * 0.55, Math.max(w, h) * 0.65);
+    inner.addColorStop(0, "rgba(255, 255, 255, 0.025)");
+    inner.addColorStop(1, "rgba(0, 0, 0, 0.18)");
+    ctx.fillStyle = inner;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+
+    const obstacleList = options.obstacles && options.obstacles.length
+      ? options.obstacles
+      : (options.obstacle ? [options.obstacle] : []);
+    for (const obstacle of obstacleList) {
+      const center = view.toScreen([obstacle.x, obstacle.y]);
+      const radius = obstacle.r * view.scale;
+      ctx.save();
+      ctx.fillStyle = "#050507";
+      ctx.beginPath();
+      ctx.arc(center[0], center[1], radius, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(240, 240, 235, 0.85)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (options.rays && result && result.display) {
+      drawBeam(ctx, view, result.display, options.rayFront === undefined ? null : options.rayFront, options);
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    tracePath(ctx, room, view);
+    ctx.closePath();
+    ctx.strokeStyle = "rgba(242, 240, 232, 0.9)";
+    ctx.lineWidth = 1.2;
+    ctx.shadowColor = "rgba(255, 212, 92, 0.38)";
+    ctx.shadowBlur = 18;
+    ctx.stroke();
+    ctx.restore();
+
+    if (source) {
+      const [sx, sy] = view.toScreen([source.x, source.y]);
+      drawSource(ctx, sx, sy, options.sourceRadius || 9);
+    }
+
+
+    if (options.labels && result) {
+      drawSceneLabels(ctx, view, result, source);
+    }
+    return view;
+  }
+
+  function drawPill(ctx, text, x, y, color) {
+    ctx.save();
+    ctx.font = "11px 'Segoe UI', Arial, sans-serif";
+    const width = ctx.measureText(text).width;
+    const pad = 7;
+    const boxW = width + pad * 2;
+    const boxH = 19;
+    ctx.fillStyle = "rgba(6, 6, 9, 0.82)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.lineWidth = 1;
+    const r = 9;
+    let left = x - boxW / 2;
+    let top = y - boxH / 2;
+    const rects = state.focus && state.focus.labelRects;
+    if (rects) {
+      for (const dy of [0, -23, 23, -46, 46, -69, 69]) {
+        const candidate = { left, top: top + dy, right: left + boxW, bottom: top + dy + boxH };
+        if (!rects.some((other) => candidate.left < other.right + 4 && candidate.right > other.left - 4 &&
+          candidate.top < other.bottom + 4 && candidate.bottom > other.top - 4)) {
+          top += dy;
+          break;
+        }
+      }
+    }
+    left = Math.max(4, Math.min(ctx.canvas.width - boxW - 4, left));
+    top = Math.max(4, Math.min(ctx.canvas.height - boxH - 4, top));
+    if (rects) rects.push({ left, top, right: left + boxW, bottom: top + boxH });
+    ctx.beginPath();
+    ctx.moveTo(left + r, top);
+    ctx.lineTo(left + boxW - r, top);
+    ctx.quadraticCurveTo(left + boxW, top, left + boxW, top + r);
+    ctx.lineTo(left + boxW, top + boxH - r);
+    ctx.quadraticCurveTo(left + boxW, top + boxH, left + boxW - r, top + boxH);
+    ctx.lineTo(left + r, top + boxH);
+    ctx.quadraticCurveTo(left, top + boxH, left, top + boxH - r);
+    ctx.lineTo(left, top + r);
+    ctx.quadraticCurveTo(left, top, left + r, top);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  function drawSceneLabels(ctx, view, result, source) {
+    if (source) {
+      const [sx, sy] = view.toScreen([source.x, source.y]);
+      drawPill(ctx, "источник", sx + 58, sy - 24, "rgba(255, 240, 190, 0.92)");
+    }
+    if (result.darkCells && result.darkCells.length) {
+      let sx = 0;
+      let sy = 0;
+      for (const [gx, gy] of result.darkCells) {
+        sx += result.minX + (gx + 0.5) * result.cell;
+        sy += result.minY + (gy + 0.5) * result.cell;
+      }
+      sx /= result.darkCells.length;
+      sy /= result.darkCells.length;
+      const [dx, dy] = view.toScreen([sx, sy]);
+      drawPill(ctx, "тень", dx, dy, "rgba(170, 205, 255, 0.95)");
+    }
+  }
+
+  function updateHud() {
+    if (!state.last) return;
+    const coverage = state.last.coverage * 100;
+    const shadow = 100 - coverage;
+    const text = (coverage >= 99.995 ? "100" : (Math.floor(coverage * 10) / 10).toFixed(1)) + "%";
+    ["#lab-coverage", "#lab-coverage-2"].forEach((selector) => {
+      const node = $(selector);
+      if (node) node.textContent = text;
+    });
+    const fill = $("#lab-coverage-fill");
+    if (fill) fill.style.width = Math.max(0, Math.min(100, coverage)) + "%";
+    const shadowNode = $("#lab-shadow");
+    if (shadowNode) {
+      const pointShadow = state.shape === "tokarsky" &&
+        Math.hypot(state.source.x - 20, state.source.y - 20) < 0.01;
+      shadowNode.textContent = pointShadow ? "точка" :
+        (shadow >= 99.995 ? "100" : (Math.floor(shadow * 10) / 10).toFixed(1)) + "%";
+    }
+    const pointNode = $("#lab-point");
+    if (pointNode) {
+      pointNode.textContent = state.shape === "tokarsky" && state.source &&
+        Math.hypot(state.source.x - 20, state.source.y - 20) < 0.01 ? "(60; 20)" : "—";
+    }
+    const shapeNote = $("#shape-note");
+    if (shapeNote) shapeNote.textContent = SHAPES[state.shape].note;
+    const rays = $("#lab-rays-used");
+    if (rays) rays.textContent = String(state.rays);
+    const time = $("#lab-time");
+    if (time) time.textContent = Math.max(1, Math.round(state.traceMs)) + " мс";
+    const note = $("#lab-note");
+    if (note) {
+      note.textContent = "Визуализация: " + state.rays + " лучей и " + state.depth +
+        " отражений. В математической модели число лучей и отражений бесконечно.";
+    }
+    const title = $("#lab-title");
+    if (title) title.textContent = "ЛАБОРАТОРИЯ · " + SHAPES[state.shape].label.toUpperCase();
+    const hint = $("#source-hint");
+    if (hint) {
+      hint.textContent = "Кликните по комнате или перетащите источник. Текущая точка: " +
+        state.source.x.toFixed(1) + " / " + state.source.y.toFixed(1) + ".";
+    }
+  }
+
+  function drawLab() {
+    if (!state.room) return;
+    if (state.drawing) {
+      drawCustomPreview();
+      return;
+    }
+    if (!state.last) return;
+    const focusActive = state.focus.active;
+    const front = focusActive ? null : state.beam.front;
+    const view = drawScene($("#lab-canvas"), state.room, state.source, state.last, {
+      rays: true,
+      darkPoint: state.darkPoint,
+      obstacles: state.obstacles,
+      rayFront: focusActive ? state.focus.front : front,
+      rayColor: focusActive ? "rgba(255, 230, 150, 0.035)" : "rgba(255, 230, 155, 0.58)",
+      glowColor: focusActive ? "rgba(255, 250, 225, 0)" : "rgba(255, 250, 225, 0.07)",
+      heads: !focusActive,
+      sourceRadius: 9,
+    });
+    if (focusActive) {
+      const ctx = $("#lab-canvas").getContext("2d");
+      drawFocusOverlay(ctx, view);
+    } else if (state.hoverRay) {
+      const ctx = $("#lab-canvas").getContext("2d");
+      drawBeam(ctx, view, [state.hoverRay], null, {
+        rayColor: "rgba(255, 255, 245, 0.72)",
+        glowColor: "rgba(255, 255, 255, 0.12)",
+        rayWidth: 1.2,
+      });
+    }
+  }
+
+  function traceState(rays, depth, animate) {
+    if (!state.room) return;
+    const started = performance.now();
+    const result = state.shape === "penrose"
+      ? E.traceWalls(state.source, state.walls, rays, depth)
+      : state.obstacles.length
+        ? E.traceWithObstacles(state.room, state.source, state.obstacles, { rays, depth })
+        : E.trace(state.room, state.source, { rays, depth });
+    state.grid.reset();
+    for (const segment of result.segments) {
+      state.grid.markSegment(segment[0], segment[1], segment[2], segment[3]);
+    }
+    const finish = state.grid.finish();
+    Object.assign(result, finish);
+    state.last = result;
+    state.traceMs = performance.now() - started;
+
+    prepareDisplay(result, result.paths.length);
+    state.beam.maxLen = result.maxLen;
+    updateHud();
+
+    window.cancelAnimationFrame(state.beam.raf);
+    state.beam.running = false;
+    state.beam.paused = false;
+    state.beam.front = 0;
+    const pauseLabel = $("#beam-pause");
+    if (pauseLabel) pauseLabel.textContent = "Пауза";
+    drawLab();
+    if (animate && !reducedMotion()) {
+      startBeam(4500 / state.speed);
+    } else {
+      state.beam.front = null;
+      drawLab();
+      const status = $("#lab-status");
+      if (status) status.textContent = "готово · " + rays + " лучей · " + Math.round(state.traceMs) + " мс";
+    }
+  }
+
+  function startBeam(duration, resume) {
+    if (!state.last || !state.last.display) return;
+    window.cancelAnimationFrame(state.beam.raf);
+    if (reducedMotion()) {
+      state.beam.front = null;
+      state.beam.running = false;
+      state.beam.paused = false;
+      drawLab();
+      return;
+    }
+    const total = Math.max(1e-9, state.beam.maxLen);
+    const from = resume ? (state.beam.front || 0) : 0;
+    state.beam.running = true;
+    state.beam.paused = false;
+    state.beam.front = from;
+    state.beam.progress = Math.max(0, Math.min(1, from / total));
+    if (!resume || !state.beam.base) {
+      state.beam.base = 2000 + Math.min(2500, state.rays);
+    }
+    state.beam.lastTime = performance.now();
+    const status = $("#lab-status");
+    const pauseButton = $("#beam-pause");
+    if (status) status.textContent = "луч идёт · " + state.rays + " лучей";
+    if (pauseButton) pauseButton.textContent = "Пауза";
+    const frame = (now) => {
+      if (!state.beam.running) return;
+      const dt = Math.min(80, Math.max(0, now - state.beam.lastTime));
+      state.beam.lastTime = now;
+      state.beam.progress = Math.min(1, state.beam.progress + (dt / state.beam.base) * state.speed);
+      state.beam.front = state.beam.progress * total;
+      drawLab();
+      if (state.beam.progress < 1) {
+        state.beam.raf = requestAnimationFrame(frame);
+      } else {
+        state.beam.running = false;
+        state.beam.paused = false;
+        state.beam.front = null;
+        drawLab();
+        if (status) status.textContent = "готово · " + Math.round(state.traceMs) + " мс";
+        if (pauseButton) pauseButton.textContent = "Пауза";
+      }
+    };
+    state.beam.raf = requestAnimationFrame(frame);
+  }
+
+  function toggleBeamPause() {
+    if (state.beam.running) {
+      window.cancelAnimationFrame(state.beam.raf);
+      state.beam.running = false;
+      state.beam.paused = true;
+      const button = $("#beam-pause");
+      if (button) button.textContent = "Продолжить";
+      const status = $("#lab-status");
+      if (status) status.textContent = "пауза · " + Math.round((state.beam.front / Math.max(1, state.beam.maxLen)) * 100) + "%";
+      drawLab();
+      return;
+    }
+    if (state.beam.paused) {
+      startBeam(4500, true);
+      return;
+    }
+    startBeam(4500, false);
+  }
+
+  function scheduleTrace(full) {
+    window.clearTimeout(state.traceTimer);
+    state.traceTimer = window.setTimeout(() => {
+      const rays = full ? state.rays : Math.min(state.rays, 650);
+      const depth = full ? state.depth : Math.min(state.depth, 26);
+      traceState(rays, depth, !!full);
+    }, 30);
+  }
+
+  function syncDarkPoint() {
+    const definition = SHAPES[state.shape];
+    if (!definition.darkPoint) {
+      state.darkPoint = null;
+      return;
+    }
+    const near = Math.hypot(state.source.x - definition.source.x, state.source.y - definition.source.y) < 0.01;
+    state.darkPoint = near ? { x: definition.darkPoint.x, y: definition.darkPoint.y } : null;
+  }
+
+  function queueDragPreview() {
+    if (state.dragRaf) return;
+    state.dragRaf = requestAnimationFrame(() => {
+      state.dragRaf = 0;
+      if (!state.room) return;
+      const result = state.shape === "penrose"
+        ? E.traceWalls(state.source, state.walls, state.rays, state.depth)
+        : state.obstacles.length
+          ? E.traceWithObstacles(state.room, state.source, state.obstacles, { rays: state.rays, depth: state.depth })
+          : E.trace(state.room, state.source, { rays: state.rays, depth: state.depth });
+      prepareDisplay(result, state.rays);
+      state.preview = result;
+      drawDragPreview();
+    });
+  }
+
+  function drawDragPreview() {
+    if (!state.room || !state.preview) return;
+    drawScene($("#lab-canvas"), state.room, state.source, state.preview, {
+      rays: true,
+      darkPoint: null,
+      obstacles: state.obstacles,
+      rayColor: "rgba(255, 230, 155, 0.34)",
+      glowColor: "rgba(255, 250, 225, 0.03)",
+      sourceRadius: 11,
+    });
+  }
+
+  function setSource(x, y, full) {
+    if (!E.pointInPolygon(state.room, x, y) || E.pointInObstacle(state.obstacles, x, y)) return;
+    state.source = { x, y };
+    syncDarkPoint();
+    updateHud();
+    if (!full) {
+      state.beam.running = false;
+      window.cancelAnimationFrame(state.beam.raf);
+      const status = $("#lab-status");
+      if (status) status.textContent = "перетаскивание · отпустите, чтобы пересчитать";
+      queueDragPreview();
+      return;
+    }
+    traceState(state.rays, state.depth, true);
+  }
+
+  function setShape(name) {
+    if (state.focus.active) closeFocus();
+    const definition = SHAPES[name];
+    if (!definition) return;
+    if (state.drawing) {
+      state.drawing = false;
+      state.drawPoints = [];
+    state.drawScreenPoints = [];
+      state.drawHover = null;
+      const tools = $("#draw-tools");
+      if (tools) tools.hidden = true;
+    }
+    state.shape = name;
+    state.room = definition.make();
+    state.walls = definition.walls ? definition.walls() : null;
+    state.source = { x: definition.source.x, y: definition.source.y };
+    state.darkPoint = definition.darkPoint ? { x: definition.darkPoint.x, y: definition.darkPoint.y } : null;
+    state.obstacle = definition.obstacle ? { ...definition.obstacle } : null;
+    state.obstacles = definition.obstacles ? definition.obstacles.map((item) => ({ ...item })) : [];
+    state.grid = new E.CoverageGrid(state.room, 260, state.obstacles);
+    state.last = null;
+    state.beam.front = null;
+    $$(".chip").forEach((chip) => chip.classList.toggle("is-active", chip.dataset.shape === name));
+    traceState(state.rays, state.depth, true);
+  }
+
+  function randomSource() {
+    if (state.focus.active) closeFocus();
+    state.source = E.randomPointInRoom(state.room, Math.random, state.obstacles);
+    syncDarkPoint();
+    updateHud();
+    traceState(state.rays, state.depth, true);
+  }
+
+  function centerSource() {
+    if (state.focus.active) closeFocus();
+    if (state.shape === "tokarsky") {
+      state.source = { x: 40, y: 20 };
+    } else if (state.shape === "ushape") {
+      state.source = { x: -32, y: 0 };
+    } else if (state.shape === "ellipse") {
+      state.source = { x: 35.7, y: 0 };
+    } else if (state.shape === "koch") {
+      state.source = { x: 5, y: 4 };
+    } else if (state.shape === "custom") {
+      state.source = centerPointForRoom(state.room, state.obstacles);
+    } else if (E.pointInPolygon(state.room, 0, 0) && !E.pointInObstacle(state.obstacles, 0, 0)) {
+      state.source = { x: 0, y: 0 };
+    } else {
+      state.source = { x: SHAPES[state.shape].source.x, y: SHAPES[state.shape].source.y };
+    }
+    syncDarkPoint();
+    updateHud();
+    traceState(state.rays, state.depth, true);
+  }
+
+  function updateRange(input) {
+    if (!input) return;
+    const min = Number(input.min) || 0;
+    const max = Number(input.max) || 100;
+    const pct = ((Number(input.value) - min) / (max - min)) * 100;
+    input.style.setProperty("--fill", pct.toFixed(2) + "%");
+  }
+
+  /* Hero */
+
+  function initHero() {
+    hero.room = E.makePenrose(1);
+    const walls = E.penroseWalls();
+    const result = E.traceWalls(hero.source, walls, 1500, 40);
+    const grid = new E.CoverageGrid(hero.room, 230);
+    for (const segment of result.segments) {
+      grid.markSegment(segment[0], segment[1], segment[2], segment[3]);
+    }
+    const finish = grid.finish();
+    Object.assign(result, finish);
+    prepareDisplay(result, 35);
+    hero.result = result;
+    const coverage = $("#hero-coverage");
+    if (coverage) coverage.textContent = (result.coverage * 100).toFixed(1) + "%";
+    const shadow = $("#hero-shadow");
+    if (shadow) shadow.textContent = (100 - result.coverage * 100).toFixed(1) + "%";
+    drawHero();
+    window.setTimeout(startHeroBeam, 350);
+  }
+
+  function drawHero(front) {
+    if (!hero.result) return;
+    drawScene($("#hero-canvas"), hero.room, hero.source, hero.result, {
+      rays: true,
+      rayFront: front === undefined ? null : front,
+      rayColor: "rgba(255, 230, 155, 0.58)",
+      glowColor: "rgba(255, 250, 225, 0.08)",
+      rayWidth: 1.1,
+      sourceRadius: 10,
+      offsetX: Math.min(180, window.innerWidth * 0.1),
+      zoom: 0.72,
+      labels: false,
+    });
+  }
+
+  function startHeroBeam() {
+    if (!hero.result || reducedMotion()) {
+      drawHero(null);
+      return;
+    }
+    window.cancelAnimationFrame(hero.beam.raf);
+    const start = performance.now();
+    hero.beam.running = true;
+    hero.beam.front = 0;
+    const frame = (now) => {
+      const p = Math.min(1, (now - start) / 2700);
+      const eased = 1 - Math.pow(1 - p, 2.4);
+      hero.beam.front = eased * hero.result.maxLen;
+      drawHero(hero.beam.front);
+      if (p < 1) hero.beam.raf = requestAnimationFrame(frame);
+      else {
+        hero.beam.running = false;
+        hero.beam.front = null;
+        drawHero(null);
+      }
+    };
+    hero.beam.raf = requestAnimationFrame(frame);
+  }
+
+  /* Penrose section */
+
+  function initPenroseSection() {
+    penrose.room = E.makePenrose(1);
+    const walls = E.penroseWalls();
+    const result = E.traceWalls(penrose.source, walls, 1200, 36);
+    const grid = new E.CoverageGrid(penrose.room, 230);
+    for (const segment of result.segments) {
+      grid.markSegment(segment[0], segment[1], segment[2], segment[3]);
+    }
+    const finish = grid.finish();
+    Object.assign(result, finish);
+    prepareDisplay(result, 35);
+    penrose.result = result;
+    const coverage = $("#penrose-coverage");
+    if (coverage) coverage.textContent = (result.coverage * 100).toFixed(0) + "%";
+    const shadow = $("#penrose-shadow");
+    if (shadow) shadow.textContent = (100 - result.coverage * 100).toFixed(0) + "%";
+    drawPenroseSection();
+    window.setTimeout(startPenroseBeam, 500);
+  }
+
+  function drawPenroseSection(front) {
+    if (!penrose.result) return;
+    drawScene($("#penrose-canvas"), penrose.room, penrose.source, penrose.result, {
+      rays: true,
+      rayFront: front === undefined ? null : front,
+      rayColor: "rgba(255, 230, 155, 0.58)",
+      glowColor: "rgba(255, 250, 225, 0.08)",
+      rayWidth: 1.1,
+      sourceRadius: 10,
+      labels: true,
+    });
+  }
+
+  function startPenroseBeam() {
+    if (!penrose.result || reducedMotion()) {
+      drawPenroseSection(null);
+      return;
+    }
+    window.cancelAnimationFrame(penrose.beam.raf);
+    const start = performance.now();
+    penrose.beam.running = true;
+    penrose.beam.front = 0;
+    const frame = (now) => {
+      const p = Math.min(1, (now - start) / 2500);
+      const eased = 1 - Math.pow(1 - p, 2.4);
+      penrose.beam.front = eased * penrose.result.maxLen;
+      drawPenroseSection(penrose.beam.front);
+      if (p < 1) penrose.beam.raf = requestAnimationFrame(frame);
+      else {
+        penrose.beam.running = false;
+        penrose.beam.front = null;
+        drawPenroseSection(null);
+      }
+    };
+    penrose.beam.raf = requestAnimationFrame(frame);
+  }
+
+  /* Reflection */
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, width) {
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    const head = 8;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width || 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(angle - 0.45), y2 - head * Math.sin(angle - 0.45));
+    ctx.lineTo(x2 - head * Math.cos(angle + 0.45), y2 - head * Math.sin(angle + 0.45));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawRayLabel(ctx, a, b, text, color, side) {
+    const mx = (a[0] + b[0]) / 2;
+    const my = (a[1] + b[1]) / 2;
+    let nx = -(b[1] - a[1]);
+    let ny = b[0] - a[0];
+    const len = Math.hypot(nx, ny) || 1;
+    nx /= len;
+    ny /= len;
+    if (ny > 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    drawPill(ctx, text, mx + nx * 22 * (side || 1), my + ny * 22 * (side || 1), color);
+  }
+
+  function drawTwoLinePill(ctx, title, value, x, y, color) {
+    ctx.save();
+    ctx.font = "10px 'Segoe UI', Arial, sans-serif";
+    const titleWidth = ctx.measureText(title).width;
+    ctx.font = "10px 'Segoe UI', Arial, sans-serif";
+    const valueWidth = ctx.measureText(value).width;
+    const pad = 7;
+    const boxW = Math.max(titleWidth, valueWidth) + pad * 2;
+    const boxH = 32;
+    let left = x - boxW / 2;
+    let top = y - boxH / 2;
+    const rects = state.focus && state.focus.labelRects;
+    let placed = false;
+    if (rects) {
+      outer: for (const dy of [0, -34, 34, -68, 68, -102, 102, -136, 136]) {
+        for (const dx of [0, -24, 24, -48, 48, -72, 72, -96, 96]) {
+          const candidate = { left: left + dx, top: top + dy, right: left + dx + boxW, bottom: top + dy + boxH };
+          if (!rects.some((other) => candidate.left < other.right + 4 && candidate.right > other.left - 4 &&
+            candidate.top < other.bottom + 4 && candidate.bottom > other.top - 4)) {
+            left += dx;
+            top += dy;
+            placed = true;
+            break outer;
+          }
+        }
+      }
+      if (!placed) {
+        left = 6;
+        top = 6;
+        while (rects.some((other) => left < other.right + 4 && left + boxW > other.left - 4 &&
+          top < other.bottom + 4 && top + boxH > other.top - 4) && top + boxH < ctx.canvas.height - 6) {
+          top += boxH + 4;
+        }
+      }
+    }
+    left = Math.max(4, Math.min(ctx.canvas.width - boxW - 4, left));
+    top = Math.max(4, Math.min(ctx.canvas.height - boxH - 4, top));
+    if (rects) rects.push({ left, top, right: left + boxW, bottom: top + boxH });
+    ctx.fillStyle = "rgba(6, 6, 9, 0.86)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(left, top, boxW, boxH, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = color;
+    ctx.font = "10px 'Segoe UI', Arial, sans-serif";
+    ctx.fillText(title, left + boxW / 2, top + 10);
+    ctx.fillStyle = "#ecece4";
+    ctx.font = "10px 'Segoe UI', Arial, sans-serif";
+    ctx.fillText(value, left + boxW / 2, top + 23);
+    ctx.restore();
+    return { left, top, right: left + boxW, bottom: top + boxH };
+  }
+
+  function drawReflection() {
+    const canvas = $("#reflection-canvas");
+    if (!canvas) return;
+    const { ctx, w, h } = fitCanvas(canvas);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#0b0b0f";
+    ctx.fillRect(0, 0, w, h);
+
+    const mirrorY = h * 0.76;
+    const source = [w * 0.15, h * 0.19];
+    const hitX = Math.max(w * 0.2, Math.min(w * 0.8, state.reflectionX === null ? w * 0.5 : state.reflectionX));
+    const hit = [hitX, mirrorY];
+
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.05, mirrorY);
+    ctx.lineTo(w * 0.95, mirrorY);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.1)";
+    ctx.lineWidth = 1;
+    for (let x = w * 0.05; x < w * 0.95; x += 18) {
+      ctx.beginPath();
+      ctx.moveTo(x, mirrorY);
+      ctx.lineTo(x + 9, mirrorY + 9);
+      ctx.stroke();
+    }
+
+    const dx = hit[0] - source[0];
+    const dy = hit[1] - source[1];
+    const dlen = Math.hypot(dx, dy) || 1;
+    const d = [dx / dlen, dy / dlen];
+    const n = [0, -1];
+    const dot = d[0] * n[0] + d[1] * n[1];
+    const r = [d[0] - 2 * dot * n[0], d[1] - 2 * dot * n[1]];
+
+    const tToTop = (h * 0.06 - hit[1]) / (r[1] || 1e-6);
+    const end = [hit[0] + r[0] * tToTop, hit[1] + r[1] * tToTop];
+
+    ctx.setLineDash([4, 6]);
+    ctx.strokeStyle = "rgba(255,255,255,0.32)";
+    ctx.beginPath();
+    ctx.moveTo(hit[0], hit[1]);
+    ctx.lineTo(hit[0], h * 0.05);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.save();
+    ctx.shadowBlur = 16;
+    ctx.shadowColor = "rgba(106,168,255,0.4)";
+    ctx.strokeStyle = "#6aa8ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(source[0], source[1]);
+    ctx.lineTo(hit[0], hit[1]);
+    ctx.stroke();
+    ctx.shadowColor = "rgba(255,138,76,0.4)";
+    ctx.strokeStyle = "#ff8a4c";
+    ctx.beginPath();
+    ctx.moveTo(hit[0], hit[1]);
+    ctx.lineTo(end[0], end[1]);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#f4f1e8";
+    ctx.beginPath();
+    ctx.arc(hit[0], hit[1], 4, 0, TAU);
+    ctx.fill();
+
+    drawArrow(ctx, hit[0] - d[0] * 86, hit[1] - d[1] * 86, hit[0] - d[0] * 22, hit[1] - d[1] * 22, "#6aa8ff", 1.8);
+    drawArrow(ctx, hit[0], hit[1], hit[0] + n[0] * 70, hit[1] + n[1] * 70, "rgba(235,235,225,0.85)", 1.4);
+    drawArrow(ctx, hit[0] + r[0] * 20, hit[1] + r[1] * 20, hit[0] + r[0] * 88, hit[1] + r[1] * 88, "#ff8a4c", 1.8);
+
+    drawPill(ctx, "d", hit[0] - d[0] * 98, hit[1] - d[1] * 98, "#9dc2ff");
+    drawPill(ctx, "n", hit[0] + n[0] * 82, hit[1] + n[1] * 82, "#e8e5da");
+    drawPill(ctx, "d′", hit[0] + r[0] * 100, hit[1] + r[1] * 100, "#ffb083");
+
+    drawRayLabel(ctx, source, hit, "падающий луч", "#9dc2ff", 1);
+    drawRayLabel(ctx, hit, end, "отражённый луч", "#ffb083", 1);
+
+    ctx.font = "11px 'Segoe UI', Arial, sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.4)";
+    ctx.textAlign = "left";
+    ctx.fillText("зеркало", w * 0.05, mirrorY - 10);
+    ctx.fillStyle = "rgba(255,255,255,0.3)";
+    ctx.fillText("нормаль", hit[0] + 10, h * 0.09);
+
+    let angle = Math.abs(Math.atan2(d[1], d[0]) - (-Math.PI / 2)) * 180 / Math.PI;
+    angle = Math.min(angle, 180 - angle);
+    const readout = $("#reflection-angle");
+    if (readout) readout.textContent = "α = " + angle.toFixed(1) + "°";
+
+    const vecD = $("#vec-d");
+    if (vecD) vecD.textContent = "(" + d[0].toFixed(2) + "; " + d[1].toFixed(2) + ")";
+    const vecDot = $("#vec-dot");
+    if (vecDot) vecDot.textContent = dot.toFixed(2);
+    const vecR = $("#vec-r");
+    if (vecR) vecR.textContent = "(" + r[0].toFixed(2) + "; " + r[1].toFixed(2) + ")";
+    const calcD = $("#calc-d");
+    if (calcD) calcD.textContent = "(" + d[0].toFixed(2) + "; " + d[1].toFixed(2) + ")";
+    const calcDot = $("#calc-dot");
+    if (calcDot) {
+      calcDot.textContent = d[0].toFixed(2) + "·" + n[0].toFixed(2) + " + " +
+        d[1].toFixed(2) + "·(" + n[1].toFixed(2) + ") = " + dot.toFixed(2);
+    }
+    const calcR = $("#calc-r");
+    if (calcR) calcR.textContent = "(" + r[0].toFixed(2) + "; " + r[1].toFixed(2) + ")";
+  }
+
+  /* Custom polygon */
+
+  function segmentsIntersect(a, b, c, d) {
+    const orient = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    const o1 = orient(a, b, c);
+    const o2 = orient(a, b, d);
+    const o3 = orient(c, d, a);
+    const o4 = orient(c, d, b);
+    return o1 * o2 < 0 && o3 * o4 < 0;
+  }
+
+  function isSimplePolygon(points) {
+    const count = points.length;
+    if (count < 3) return false;
+    for (let i = 0; i < count; i += 1) {
+      const a = points[i];
+      const b = points[(i + 1) % count];
+      for (let j = i + 1; j < count; j += 1) {
+        if (j === i || j === (i + 1) % count || (j + 1) % count === i) continue;
+        const c = points[j];
+        const d = points[(j + 1) % count];
+        if (segmentsIntersect(a, b, c, d)) return false;
+      }
+    }
+    return true;
+  }
+
+  function renderDrawOverlay() {
+    const overlay = $("#draw-overlay");
+    const canvas = $("#lab-canvas");
+    if (!overlay || !canvas) return;
+    const points = state.drawScreenPoints || [];
+    if (!points.length) {
+      overlay.innerHTML = "";
+      return;
+    }
+    const ox = canvas.offsetLeft;
+    const oy = canvas.offsetTop;
+    const width = canvas.offsetWidth;
+    const height = canvas.offsetHeight;
+    const coords = points.map((point) => (point.x + ox) + "," + (point.y + oy)).join(" ");
+    overlay.innerHTML =
+      '<svg width="' + width + '" height="' + height + '" style="left:' + ox + 'px;top:' + oy + 'px">' +
+        '<polyline points="' + coords + '" fill="rgba(255,212,92,0.08)" stroke="#ffd45c" stroke-width="1.6"/>' +
+        (points.length >= 2
+          ? '<line x1="' + (points[points.length - 1].x + ox) + '" y1="' + (points[points.length - 1].y + oy) +
+            '" x2="' + (points[0].x + ox) + '" y2="' + (points[0].y + oy) +
+            '" stroke="rgba(255,212,92,0.55)" stroke-width="1" stroke-dasharray="4 5"/>'
+          : "") +
+      '</svg>' +
+      points.map((point, index) =>
+        '<span class="draw-dot" style="left:' + (point.x + ox) + 'px;top:' + (point.y + oy) + 'px">' + (index + 1) + '</span>'
+      ).join("");
+  }
+
+  function drawCustomPreview() {
+    const canvas = $("#lab-canvas");
+    if (!canvas || !state.room) return;
+    const { ctx, w, h } = fitCanvas(canvas);
+    const view = viewFor(state.room, w, h, 0, 1);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#060609";
+    ctx.fillRect(0, 0, w, h);
+    ctx.beginPath();
+    tracePath(ctx, state.room, view);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(9, 9, 14, 0.7)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const points = state.drawPoints;
+    const screenPoints = points.map((point, index) => state.drawScreenPoints[index] || view.toScreen(point));
+    if (points.length) {
+      if (points.length >= 3) {
+        ctx.save();
+        ctx.beginPath();
+        points.forEach((point, index) => {
+          const screen = screenPoints[index];
+          if (index === 0) ctx.moveTo(screen[0], screen[1]);
+          else ctx.lineTo(screen[0], screen[1]);
+        });
+        ctx.closePath();
+        ctx.fillStyle = "rgba(255, 212, 92, 0.08)";
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 212, 92, 0.9)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        const screen = screenPoints[index];
+        if (index === 0) ctx.moveTo(screen[0], screen[1]);
+        else ctx.lineTo(screen[0], screen[1]);
+      });
+      if (state.drawHover) {
+        const last = screenPoints[screenPoints.length - 1];
+        const hover = view.toScreen(state.drawHover);
+        ctx.lineTo(hover[0], hover[1]);
+        const first = screenPoints[0];
+        ctx.setLineDash([4, 5]);
+        ctx.lineTo(first[0], first[1]);
+      }
+      ctx.stroke();
+      if (points.length >= 2) {
+        const first = screenPoints[0];
+        const last = screenPoints[screenPoints.length - 1];
+        ctx.setLineDash([4, 5]);
+        ctx.strokeStyle = "rgba(255, 212, 92, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(last[0], last[1]);
+        ctx.lineTo(first[0], first[1]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+      points.forEach((point, index) => {
+        const screen = screenPoints[index];
+        ctx.fillStyle = index === 0 ? "#ffd45c" : "#fff1bf";
+        ctx.beginPath();
+        ctx.arc(screen[0], screen[1], index === 0 ? 6 : 4, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = index === 0 ? "#ffd45c" : "rgba(255, 241, 191, 0.8)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(screen[0], screen[1], index === 0 ? 11 : 8, 0, TAU);
+        ctx.stroke();
+        ctx.fillStyle = "#0a0a0e";
+        ctx.font = "8px 'Segoe UI', Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(index + 1), screen[0], screen[1] + 0.5);
+      });
+    }
+
+    const status = $("#lab-status");
+    if (status) {
+      status.textContent = "точек: " + points.length + " · " +
+        (points.length < 3 ? "нужно минимум 3" : "Enter — замкнуть · Ctrl+Z — точка назад");
+    }
+    const finish = $("#draw-finish");
+    if (finish) finish.disabled = points.length < 3;
+    const undo = $("#draw-undo");
+    if (undo) undo.disabled = points.length === 0;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.font = "11px 'Segoe UI', Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("клик — точка · Enter — замкнуть · Ctrl+Z — назад · Esc — отмена", w / 2, h - 24);
+    renderDrawOverlay();
+  }
+
+  function startCustomDrawing() {
+    if (state.focus.active) closeFocus();
+    window.cancelAnimationFrame(state.beam.raf);
+    state.beam.running = false;
+    state.beam.paused = false;
+    state.beam.front = null;
+    state.previousShape = state.shape;
+    state.drawing = true;
+    state.drawPoints = [];
+    state.drawScreenPoints = [];
+    state.drawHover = null;
+    const tools = $("#draw-tools");
+    if (tools) tools.hidden = false;
+    $$(".chip").forEach((chip) => chip.classList.toggle("is-active", chip.dataset.shape === "custom"));
+    drawCustomPreview();
+  }
+
+  function cancelCustomDrawing() {
+    const drawOverlay = $("#draw-overlay");
+    if (drawOverlay) drawOverlay.innerHTML = "";
+    state.drawing = false;
+    state.drawPoints = [];
+    state.drawScreenPoints = [];
+    state.drawHover = null;
+    const tools = $("#draw-tools");
+    if (tools) tools.hidden = true;
+    $$(".chip").forEach((chip) => chip.classList.toggle("is-active", chip.dataset.shape === state.previousShape));
+    drawLab();
+  }
+
+  function centerPointForRoom(room, obstacles) {
+    let area = 0;
+    let cx = 0;
+    let cy = 0;
+    for (let i = 0; i < room.length; i += 1) {
+      const a = room[i];
+      const b = room[(i + 1) % room.length];
+      const cross = a[0] * b[1] - b[0] * a[1];
+      area += cross;
+      cx += (a[0] + b[0]) * cross;
+      cy += (a[1] + b[1]) * cross;
+    }
+    const centroid = Math.abs(area) > 1e-9
+      ? { x: cx / (3 * area), y: cy / (3 * area) }
+      : {
+          x: room.reduce((sum, point) => sum + point[0], 0) / room.length,
+          y: room.reduce((sum, point) => sum + point[1], 0) / room.length,
+        };
+    if (E.pointInPolygon(room, centroid.x, centroid.y) && !E.pointInObstacle(obstacles, centroid.x, centroid.y)) {
+      return centroid;
+    }
+    const xs = room.map((point) => point[0]);
+    const ys = room.map((point) => point[1]);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const step = Math.max(0.5, Math.min(maxX - minX, maxY - minY) / 80);
+    let best = null;
+    let bestDistance = Infinity;
+    for (let y = minY + step / 2; y < maxY; y += step) {
+      for (let x = minX + step / 2; x < maxX; x += step) {
+        if (!E.pointInPolygon(room, x, y) || E.pointInObstacle(obstacles, x, y)) continue;
+        const distance = Math.hypot(x - centroid.x, y - centroid.y);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = { x, y };
+        }
+      }
+    }
+    return best || { x: centroid.x, y: centroid.y };
+  }
+  function finishCustomDrawing() {
+    const drawOverlay = $("#draw-overlay");
+    if (drawOverlay) drawOverlay.innerHTML = "";
+    if (state.drawPoints.length < 3) {
+      const status = $("#lab-status");
+      if (status) status.textContent = "нужно минимум 3 точки";
+      return;
+    }
+    const room = state.drawPoints.map((point) => [point.x, point.y]);
+    if (!isSimplePolygon(room)) {
+      const status = $("#lab-status");
+      if (status) status.textContent = "контур пересекает сам себя";
+      return;
+    }
+    const source = centerPointForRoom(room, []);
+    state.shape = "custom";
+    state.room = room;
+    state.walls = null;
+    state.darkPoint = null;
+    state.obstacle = null;
+    state.obstacles = [];
+    state.source = source;
+    state.grid = new E.CoverageGrid(room, 260);
+    state.drawing = false;
+    state.drawPoints = [];
+    state.drawScreenPoints = [];
+    state.drawHover = null;
+    const tools = $("#draw-tools");
+    if (tools) tools.hidden = true;
+    $$(".chip").forEach((chip) => chip.classList.toggle("is-active", chip.dataset.shape === "custom"));
+    traceState(state.rays, state.depth, true);
+  }
+
+  /* Ray focus */
+
+  function pointSegmentDistance(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const length = dx * dx + dy * dy;
+    if (length === 0) return Math.hypot(px - ax, py - ay);
+    let t = ((px - ax) * dx + (py - ay) * dy) / length;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+  }
+
+  function rayAtEvent(event) {
+    const canvas = $("#lab-canvas");
+    if (!canvas || !state.last || !state.last.display) return null;
+    const rect = canvas.getBoundingClientRect();
+    const view = viewFor(state.room, rect.width, rect.height, 0, 1);
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    let best = null;
+    let bestDistance = 16;
+    for (const entry of state.last.display) {
+      for (const segment of entry.segs) {
+        const a = view.toScreen(segment.a);
+        const b = view.toScreen(segment.b);
+        const distance = pointSegmentDistance(x, y, a[0], a[1], b[0], b[1]);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = entry;
+        }
+      }
+    }
+    return best;
+  }
+
+  function focusSegments() {
+    const segments = [];
+    let total = 0;
+    for (let index = 0; index < state.focus.path.length - 1; index += 1) {
+      const a = state.focus.path[index];
+      const b = state.focus.path[index + 1];
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      segments.push({ a, b, d0: total, d1: total + length });
+      total += length;
+    }
+    return segments;
+  }
+
+  function closeFocus() {
+    const focus = state.focus;
+    window.cancelAnimationFrame(focus.raf);
+    window.clearTimeout(focus.timer);
+    focus.active = false;
+    focus.phase = "idle";
+    focus.paused = false;
+    focus.raf = 0;
+    focus.timer = 0;
+    const tip = $("#ray-focus");
+    if (tip) tip.hidden = true;
+    const hint = $("#lab-focus-hint");
+    if (hint) hint.hidden = false;
+    const status = $("#lab-status");
+    if (status) status.textContent = "готово";
+    drawLab();
+  }
+
+  function selectFocusRay(entry) {
+    if (!entry || !state.room) return;
+    window.cancelAnimationFrame(state.beam.raf);
+    state.beam.running = false;
+    state.beam.paused = false;
+    state.beam.front = null;
+    const result = state.shape === "penrose"
+      ? E.traceRayWalls(state.source, state.walls, entry.angle, state.depth)
+      : state.obstacles.length
+        ? E.traceRayWithObstacles(state.room, state.source, state.obstacles, entry.angle, state.depth)
+        : E.traceRay(state.room, state.source, entry.angle, state.depth, null);
+    const focus = state.focus;
+    focus.active = true;
+    focus.angle = entry.angle;
+    focus.path = result.path;
+    focus.hits = result.hits;
+    focus.front = 0;
+    focus.current = 0;
+    focus.phase = "travel";
+    focus.paused = false;
+    focus.timer = 0;
+    focus.rayIndex = entry.index;
+    const tip = $("#ray-focus");
+    if (tip) tip.hidden = true;
+    const hint = $("#lab-focus-hint");
+    if (hint) hint.hidden = true;
+    const status = $("#lab-status");
+    if (status) status.textContent = "разбор луча";
+    if (!focus.hits.length) {
+      focus.phase = "done";
+      showFocusMath(-1);
+      drawLab();
+      return;
+    }
+    startFocusTravel();
+  }
+
+  function startFocusTravel() {
+    const focus = state.focus;
+    if (!focus.active || focus.current >= focus.hits.length) {
+      focus.phase = "done";
+      const status = $("#lab-status");
+      if (status) status.textContent = "разбор завершён";
+      drawLab();
+      return;
+    }
+    window.cancelAnimationFrame(focus.raf);
+    window.clearTimeout(focus.timer);
+    const hit = focus.hits[focus.current];
+    const from = focus.current === 0 ? 0 : focus.hits[focus.current - 1].distance;
+    const to = hit.distance;
+    const duration = 1200;
+    focus.phase = "travel";
+    focus.paused = false;
+    focus.front = from;
+    const pauseButton = $("#ray-focus-pause");
+    if (pauseButton) pauseButton.textContent = "Пауза";
+    const start = performance.now();
+    const frame = (now) => {
+      if (!focus.active || focus.paused) return;
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 2.4);
+      focus.front = from + (to - from) * eased;
+      drawLab();
+      if (progress < 1) {
+        focus.raf = requestAnimationFrame(frame);
+      } else {
+        focus.front = to;
+        focus.phase = "pause";
+        showFocusMath(focus.current);
+        drawLab();
+        const status = $("#lab-status");
+        if (status) status.textContent = "отражение " + (focus.current + 1) + " из " + focus.hits.length;
+        focus.timer = window.setTimeout(advanceFocus, 1800);
+      }
+    };
+    focus.raf = requestAnimationFrame(frame);
+  }
+
+  function resumeFocusTravel() {
+    const focus = state.focus;
+    if (!focus.active || focus.current >= focus.hits.length) return;
+    const hit = focus.hits[focus.current];
+    const from = focus.front;
+    const to = hit.distance;
+    const duration = Math.max(180, (1200) * Math.max(0.1, (to - from) / Math.max(1e-6, to)));
+    const start = performance.now();
+    focus.phase = "travel";
+    focus.paused = false;
+    const pauseButton = $("#ray-focus-pause");
+    if (pauseButton) pauseButton.textContent = "Пауза";
+    const frame = (now) => {
+      if (!focus.active || focus.paused) return;
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 2.4);
+      focus.front = from + (to - from) * eased;
+      drawLab();
+      if (progress < 1) {
+        focus.raf = requestAnimationFrame(frame);
+      } else {
+        focus.front = to;
+        focus.phase = "pause";
+        showFocusMath(focus.current);
+        drawLab();
+        focus.timer = window.setTimeout(advanceFocus, 1800);
+      }
+    };
+    focus.raf = requestAnimationFrame(frame);
+  }
+
+  function advanceFocus() {
+    const focus = state.focus;
+    window.clearTimeout(focus.timer);
+    focus.timer = 0;
+    if (!focus.active) return;
+    if (focus.current + 1 < focus.hits.length) {
+      focus.current += 1;
+      startFocusTravel();
+    } else {
+      focus.phase = "done";
+      const status = $("#lab-status");
+      if (status) status.textContent = "разбор завершён";
+      drawLab();
+    }
+  }
+
+  function toggleFocusPause() {
+    const focus = state.focus;
+    if (!focus.active) return;
+    const button = $("#ray-focus-pause");
+    if (!focus.paused) {
+      focus.paused = true;
+      window.cancelAnimationFrame(focus.raf);
+      window.clearTimeout(focus.timer);
+      if (button) button.textContent = "Продолжить";
+      return;
+    }
+    focus.paused = false;
+    if (focus.phase === "pause") {
+      if (button) button.textContent = "Пауза";
+      focus.timer = window.setTimeout(advanceFocus, 1800);
+    } else {
+      resumeFocusTravel();
+    }
+  }
+
+  function nextFocusHit() {
+    const focus = state.focus;
+    if (!focus.active) return;
+    window.cancelAnimationFrame(focus.raf);
+    window.clearTimeout(focus.timer);
+    if (focus.phase === "travel") {
+      focus.front = focus.hits[focus.current].distance;
+      focus.phase = "pause";
+      showFocusMath(focus.current);
+      drawLab();
+      return;
+    }
+    advanceFocus();
+  }
+
+  function placeFocusTip(hx, hy) {
+    const tip = $("#ray-focus");
+    const canvas = $("#lab-canvas");
+    if (!tip || !canvas || tip.hidden) return;
+    const width = tip.offsetWidth || 220;
+    const height = tip.offsetHeight || 120;
+    const stage = canvas.parentElement;
+    const stageW = stage.clientWidth || canvas.clientWidth;
+    const stageH = stage.clientHeight || canvas.clientHeight;
+    const margin = 10;
+    const maxLeft = Math.max(margin, stageW - width - margin);
+    const maxTop = Math.max(margin, stageH - height - margin);
+    const candidates = [
+      [maxLeft, margin],
+      [margin, margin],
+      [maxLeft, maxTop],
+      [margin, maxTop],
+      [Math.max(margin, Math.min(maxLeft, hx + 20)), Math.max(margin, Math.min(maxTop, hy + 20))],
+      [Math.max(margin, Math.min(maxLeft, hx - width - 20)), Math.max(margin, Math.min(maxTop, hy + 20))],
+    ];
+    const labels = state.focus.labelRects || [];
+    const overlaps = (left, top) => labels.some((rect) =>
+      left < rect.right + 6 && left + width > rect.left - 6 &&
+      top < rect.bottom + 6 && top + height > rect.top - 6);
+    let chosen = candidates.find(([left, top]) => !overlaps(left, top)) || [maxLeft, margin];
+    tip.style.left = Math.max(margin, Math.min(maxLeft, chosen[0])) + "px";
+    tip.style.top = Math.max(margin, Math.min(maxTop, chosen[1])) + "px";
+  }
+
+  function showFocusMath(index) {
+    const tip = $("#ray-focus");
+    if (tip) tip.hidden = false;
+    const body = $("#ray-focus-body");
+    const title = $("#ray-focus-title");
+    if (!body) return;
+    if (index < 0) {
+      if (title) title.textContent = "луч не пересекает стену";
+      body.innerHTML = '<div class="math-row"><span>выбранный луч</span><code>нет отражений</code></div>';
+      return;
+    }
+    const hit = state.focus.hits[index];
+    if (title) title.textContent = "отражение " + (index + 1) + " из " + state.focus.hits.length;
+    body.innerHTML =
+      '<div class="math-formula">d′ = d − 2(d · n)n</div>' +
+      '<div class="math-solution">d = (' + hit.dx.toFixed(4) + "; " + hit.dy.toFixed(4) + ")<br>" +
+        "n = (" + hit.nx.toFixed(4) + "; " + hit.ny.toFixed(4) + ")<br>" +
+        "d · n = " + hit.dot.toFixed(4) + "<br>" +
+        "d′ = (" + hit.rx.toFixed(4) + "; " + hit.ry.toFixed(4) + ")</div>";
+  }
+
+  function drawFocusOverlay(ctx, view) {
+    const focus = state.focus;
+    if (!focus.active) return;
+    if (focus.path.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 220, 120, 0.13)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      tracePath(ctx, focus.path, view);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const shown = [];
+    let distance = 0;
+    for (let index = 0; index < focus.path.length - 1; index += 1) {
+      const a = focus.path[index];
+      const b = focus.path[index + 1];
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (distance > focus.front) break;
+      if (distance + length <= focus.front) {
+        shown.push([a, b]);
+      } else {
+        const t = (focus.front - distance) / Math.max(1e-9, length);
+        shown.push([a, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]]);
+        break;
+      }
+      distance += length;
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = "rgba(255, 225, 140, 0.98)";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "rgba(255, 200, 90, 0.7)";
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    for (const [a, b] of shown) {
+      const p1 = view.toScreen(a);
+      const p2 = view.toScreen(b);
+      ctx.moveTo(p1[0], p1[1]);
+      ctx.lineTo(p2[0], p2[1]);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    for (let index = 0; index < focus.hits.length; index += 1) {
+      const hit = focus.hits[index];
+      if (hit.distance > focus.front) break;
+      const [x, y] = view.toScreen([hit.x, hit.y]);
+      const active = index === focus.current;
+      ctx.fillStyle = active ? "#fff3c8" : "rgba(255, 220, 140, 0.55)";
+      ctx.beginPath();
+      ctx.arc(x, y, active ? 4.5 : 2.5, 0, TAU);
+      ctx.fill();
+    }
+
+    const hit = focus.hits[focus.current];
+    if (focus.phase === "pause" && hit && focus.current < focus.hits.length) {
+      const [hx, hy] = view.toScreen([hit.x, hit.y]);
+      const distance = (dx, dy) => {
+        if (state.shape === "penrose" && state.walls) {
+          const wall = E.nearestHitWalls(hit.x + dx * 1e-4, hit.y + dy * 1e-4, dx, dy, state.walls);
+          if (wall && wall.t > 0.5) return wall.t + 1e-4;
+          return 0;
+        }
+        const edges = E.edgesOf(state.room);
+        let best = Infinity;
+        for (const edge of edges) {
+          const ex = edge.bx - edge.ax;
+          const ey = edge.by - edge.ay;
+          const den = dx * ey - dy * ex;
+          if (Math.abs(den) < 1e-10) continue;
+          const t = ((edge.ax - hit.x) * ey - (edge.ay - hit.y) * ex) / den;
+          if (t <= 1e-4) continue;
+          const u = ((edge.ax - hit.x) * dy - (edge.ay - hit.y) * dx) / den;
+          if (u < -1e-6 || u > 1 + 1e-6) continue;
+          if (t < best) best = t;
+        }
+        for (const obstacle of state.obstacles) {
+          const ox = hit.x - obstacle.x;
+          const oy = hit.y - obstacle.y;
+          const b = 2 * (ox * dx + oy * dy);
+          const c = ox * ox + oy * oy - obstacle.r * obstacle.r;
+          const disc = b * b - 4 * c;
+          if (disc < 0) continue;
+          const root = Math.sqrt(disc);
+          for (const t of [(-b - root) / 2, (-b + root) / 2]) {
+            if (t > 1e-4 && t < best) best = t;
+          }
+        }
+        return Number.isFinite(best) ? best : 0;
+      };
+      const drawSegment = (dx, dy, style, width, dash, underlay) => {
+        const length = distance(dx, dy);
+        if (length < 1) return;
+        const x2 = hx + dx * length * view.scale;
+        const y2 = hy - dy * length * view.scale;
+        ctx.save();
+        if (underlay) {
+          ctx.strokeStyle = underlay;
+          ctx.lineWidth = width + 3;
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = style;
+        ctx.lineWidth = width;
+        ctx.lineCap = "butt";
+        if (!dash || !dash.length) {
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        } else {
+          const lengthPx = Math.hypot(x2 - hx, y2 - hy);
+          const ux = (x2 - hx) / Math.max(1e-9, lengthPx);
+          const uy = (y2 - hy) / Math.max(1e-9, lengthPx);
+          const pattern = dash[0] + dash[1];
+          for (let offset = 0; offset < lengthPx; offset += pattern) {
+            const end = Math.min(lengthPx, offset + dash[0]);
+            ctx.beginPath();
+            ctx.moveTo(hx + ux * offset, hy + uy * offset);
+            ctx.lineTo(hx + ux * end, hy + uy * end);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      };
+      const prevPoint = focus.path[focus.current] || [hit.x - hit.dx, hit.y - hit.dy];
+      const [px, py] = view.toScreen(prevPoint);
+      const rLen = distance(hit.rx, hit.ry);
+      const rx = hx + hit.rx * rLen * view.scale;
+      const ry = hy - hit.ry * rLen * view.scale;
+      const onObstacle = state.obstacles.some((obstacle) =>
+        Math.abs(Math.hypot(hit.x - obstacle.x, hit.y - obstacle.y) - obstacle.r) < 1);
+      const probe = 0.08;
+      const positiveInside = E.pointInPolygon(state.room, hit.x + hit.nx * probe, hit.y + hit.ny * probe) &&
+        !E.pointInObstacle(state.obstacles, hit.x + hit.nx * probe, hit.y + hit.ny * probe);
+      const negativeInside = E.pointInPolygon(state.room, hit.x - hit.nx * probe, hit.y - hit.ny * probe) &&
+        !E.pointInObstacle(state.obstacles, hit.x - hit.nx * probe, hit.y - hit.ny * probe);
+      const normalSign = positiveInside ? 1 : (negativeInside ? -1 :
+        (onObstacle ? 1 : (distance(hit.nx, hit.ny) >= distance(-hit.nx, -hit.ny) ? 1 : -1)));
+      const nLen = distance(hit.nx * normalSign, hit.ny * normalSign);
+      const nx = hx + hit.nx * normalSign * nLen * view.scale;
+      const ny = hy - hit.ny * normalSign * nLen * view.scale;
+
+      ctx.save();
+      ctx.beginPath();
+      tracePath(ctx, state.room, view);
+      ctx.closePath();
+      ctx.clip();
+      ctx.save();
+      ctx.shadowBlur = 16;
+      ctx.shadowColor = "rgba(106,168,255,0.4)";
+      ctx.strokeStyle = "#6aa8ff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(hx, hy);
+      ctx.stroke();
+      ctx.shadowColor = "rgba(255,138,76,0.4)";
+      ctx.strokeStyle = "#ff8a4c";
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.lineTo(rx, ry);
+      ctx.stroke();
+      ctx.restore();
+      if (nLen > 1) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(235, 235, 225, 0.5)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.lineTo(nx, ny);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(235, 235, 225, 0.9)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 7]);
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.lineTo(nx, ny);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      focus.labelRects = [];
+      const labelOn = (a, b, title, value, color) => {
+        const mx = (a[0] + b[0]) / 2;
+        const my = (a[1] + b[1]) / 2;
+        let ox = -(b[1] - a[1]);
+        let oy = b[0] - a[0];
+        const len = Math.hypot(ox, oy) || 1;
+        ox /= len;
+        oy /= len;
+        if (oy > 0) { ox = -ox; oy = -oy; }
+        const ax = mx + ox * 36;
+        const ay = my + oy * 36;
+        const rect = drawTwoLinePill(ctx, title, value, ax, ay, color);
+        const bx = Math.max(rect.left, Math.min(rect.right, ax));
+        const by = Math.max(rect.top, Math.min(rect.bottom, ay));
+        if (Math.hypot(bx - ax, by - ay) > 8) {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+          ctx.restore();
+        }
+      };
+      labelOn([px, py], [hx, hy], "падающий луч",
+        "d = (" + hit.dx.toFixed(4) + "; " + hit.dy.toFixed(4) + ")", "#9dc2ff");
+      labelOn([hx, hy], [rx, ry], "отражённый луч",
+        "d' = (" + hit.rx.toFixed(4) + "; " + hit.ry.toFixed(4) + ")", "#ffb083");
+      if (nLen > 1) {
+        labelOn([hx, hy], [nx, ny], "нормаль",
+          "n = (" + hit.nx.toFixed(4) + "; " + hit.ny.toFixed(4) + ")", "#e8e5da");
+      }
+      placeFocusTip(hx, hy);
+    }
+  }
+
+  function bindFocusControls() {
+    const close = $("#ray-focus-close");
+    if (close) close.addEventListener("click", closeFocus);
+    const pause = $("#ray-focus-pause");
+    if (pause) pause.addEventListener("click", toggleFocusPause);
+    const next = $("#ray-focus-next");
+    if (next) next.addEventListener("click", nextFocusHit);
+  }
+
+  /* Binding */
+
+  function bindLab() {
+    const canvas = $("#lab-canvas");
+    if (!canvas) return;
+    let pendingRay = null;
+    let pointerStart = null;
+    let pointerMoved = false;
+
+    const pointFromEvent = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const view = viewFor(state.room, rect.width, rect.height, 0, 1);
+      return {
+        x: (event.clientX - rect.left - view.ox) / view.scale,
+        y: (view.oy - (event.clientY - rect.top)) / view.scale,
+      };
+    };
+
+    const sourceScreen = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const view = viewFor(state.room, rect.width, rect.height, 0, 1);
+      const point = view.toScreen([state.source.x, state.source.y]);
+      return { x: rect.left + point[0], y: rect.top + point[1] };
+    };
+
+    const beginDrag = (point) => {
+      if (state.focus.active) closeFocus();
+      state.dragging = true;
+      canvas.style.cursor = "grabbing";
+      setSource(point.x, point.y, false);
+    };
+
+    const finish = () => {
+      if (state.dragRaf) {
+        cancelAnimationFrame(state.dragRaf);
+        state.dragRaf = 0;
+      }
+      if (pendingRay) {
+        const ray = pendingRay;
+        pendingRay = null;
+        state.dragging = false;
+        state.hoverRay = null;
+        canvas.style.cursor = "pointer";
+        selectFocusRay(ray);
+        return;
+      }
+      if (!state.dragging) return;
+      state.dragging = false;
+      state.preview = null;
+      canvas.style.cursor = "crosshair";
+      traceState(state.rays, state.depth, true);
+    };
+
+    canvas.addEventListener("pointerdown", (event) => {
+      const point = pointFromEvent(event);
+      if (state.drawing) {
+        if (state.drawPoints.length >= 3) {
+          const first = state.drawPoints[0];
+          if (Math.hypot(point.x - first.x, point.y - first.y) < 8) {
+            finishCustomDrawing();
+            return;
+          }
+        }
+        state.drawPoints.push({ x: point.x, y: point.y });
+        const rect = canvas.getBoundingClientRect();
+        state.drawScreenPoints.push({ x: event.clientX - rect.left, y: event.clientY - rect.top });
+        drawCustomPreview();
+        return;
+      }
+      if (!E.pointInPolygon(state.room, point.x, point.y) || E.pointInObstacle(state.obstacles, point.x, point.y)) return;
+      canvas.setPointerCapture(event.pointerId);
+      pointerStart = { x: event.clientX, y: event.clientY };
+      pointerMoved = false;
+      const source = sourceScreen(event);
+      if (Math.hypot(event.clientX - source.x, event.clientY - source.y) < 24) {
+        if (state.focus.active) closeFocus();
+        state.dragging = true;
+        canvas.style.cursor = "grabbing";
+        return;
+      }
+      if (state.focus.active) {
+        const focus = state.focus;
+        window.cancelAnimationFrame(focus.raf);
+        window.clearTimeout(focus.timer);
+        if (focus.phase === "travel" && focus.current < focus.hits.length) {
+          focus.front = focus.hits[focus.current].distance;
+          focus.phase = "pause";
+          showFocusMath(focus.current);
+          drawLab();
+          focus.timer = window.setTimeout(advanceFocus, 1800);
+        } else {
+          advanceFocus();
+        }
+        return;
+      }
+      const ray = rayAtEvent(event);
+      if (ray) {
+        pendingRay = ray;
+        state.hoverRay = ray;
+        return;
+      }
+      beginDrag(point);
+    });
+
+    canvas.addEventListener("pointermove", (event) => {
+      if (state.drawing) {
+        state.drawHover = pointFromEvent(event);
+        drawCustomPreview();
+        return;
+      }
+      if (pendingRay) {
+        const moved = Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y);
+        if (moved > 5) {
+          pendingRay = null;
+          beginDrag(pointFromEvent(event));
+        }
+        return;
+      }
+      if (state.dragging) {
+        const point = pointFromEvent(event);
+        if (E.pointInPolygon(state.room, point.x, point.y)) setSource(point.x, point.y, false);
+        return;
+      }
+      const ray = rayAtEvent(event);
+      if (ray !== state.hoverRay) {
+        state.hoverRay = ray;
+        canvas.style.cursor = ray ? "pointer" : "crosshair";
+        drawLab();
+      }
+    });
+
+    canvas.addEventListener("pointerup", finish);
+    canvas.addEventListener("pointercancel", finish);
+    canvas.addEventListener("pointerleave", () => {
+      if (state.dragging) {
+        finish();
+        return;
+      }
+      if (pendingRay) {
+        pendingRay = null;
+        return;
+      }
+      if (state.hoverRay) {
+        state.hoverRay = null;
+        drawLab();
+      }
+    });
+  }
+
+  function bindReflection() {
+    const canvas = $("#reflection-canvas");
+    if (!canvas) return;
+    const move = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      state.reflectionX = event.clientX - rect.left;
+      drawReflection();
+    drawCircles();
+    };
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerdown", move);
+  }
+
+  function bindControls() {
+    $$(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        if (chip.dataset.shape === "custom") startCustomDrawing();
+        else setShape(chip.dataset.shape);
+      });
+    });
+    const drawFinish = $("#draw-finish");
+    if (drawFinish) drawFinish.addEventListener("click", finishCustomDrawing);
+    const drawUndo = $("#draw-undo");
+    if (drawUndo) drawUndo.addEventListener("click", () => {
+      state.drawPoints.pop();
+      state.drawScreenPoints.pop();
+      drawCustomPreview();
+    });
+    const drawCancel = $("#draw-cancel");
+    if (drawCancel) drawCancel.addEventListener("click", cancelCustomDrawing);
+    const random = $("#source-random");
+    if (random) random.addEventListener("click", randomSource);
+    const center = $("#source-center");
+    if (center) center.addEventListener("click", centerSource);
+    const pause = $("#beam-pause");
+    if (pause) pause.addEventListener("click", toggleBeamPause);
+    const reset = $("#lab-reset");
+    if (reset) reset.addEventListener("click", () => setShape(state.shape));
+    const play = $("#beam-play");
+    if (play) play.addEventListener("click", () => startBeam(4500 / state.speed, false));
+
+    const rays = $("#lab-rays");
+    if (rays) {
+      updateRange(rays);
+      rays.addEventListener("input", () => {
+        state.rays = Number(rays.value);
+        $("#lab-rays-value").textContent = String(state.rays);
+        updateRange(rays);
+        scheduleTrace(false);
+      });
+      rays.addEventListener("change", () => traceState(state.rays, state.depth, true));
+    }
+    const depth = $("#lab-depth");
+    if (depth) {
+      updateRange(depth);
+      depth.addEventListener("input", () => {
+        state.depth = Number(depth.value);
+        $("#lab-depth-value").textContent = String(state.depth);
+        updateRange(depth);
+        scheduleTrace(false);
+      });
+      depth.addEventListener("change", () => traceState(state.rays, state.depth, true));
+    }
+
+    const speed = $("#lab-speed");
+    if (speed) {
+      updateRange(speed);
+      speed.addEventListener("input", () => {
+        state.speed = Math.max(0.1, Number(speed.value));
+        const label = $("#lab-speed-value");
+        if (label) label.textContent = state.speed.toFixed(1) + "×";
+        updateRange(speed);
+      });
+    }
+    const penroseReplay = $("#penrose-replay");
+    if (penroseReplay) penroseReplay.addEventListener("click", startPenroseBeam);
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        if (state.drawing) {
+          event.preventDefault();
+          cancelCustomDrawing();
+        } else if (state.focus.active) {
+          event.preventDefault();
+          closeFocus();
+        }
+        return;
+      }
+      if (state.drawing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        state.drawPoints.pop();
+        state.drawScreenPoints.pop();
+        drawCustomPreview();
+        return;
+      }
+      if (state.drawing && event.key === "Enter") {
+        event.preventDefault();
+        finishCustomDrawing();
+      }
+    });
+  }
+
+  function initReveal() {
+    const nodes = $$(".reveal");
+    if (!("IntersectionObserver" in window)) {
+      nodes.forEach((node) => node.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
+    nodes.forEach((node) => observer.observe(node));
+    window.setTimeout(() => nodes.forEach((node) => node.classList.add("is-visible")), 2500);
+  }
+
+  function setDebug(message) {
+    const node = $("#debug");
+    if (node) {
+      node.hidden = false;
+      node.textContent = message;
+    }
+  }
+
+  window.addEventListener("error", (event) => {
+    setDebug("ERROR: " + event.message);
+    document.title = "ERR: " + event.message;
+  });
+
+  function resizeAll() {
+    drawHero(hero.beam.running ? hero.beam.front : null);
+    drawPenroseSection(penrose.beam.running ? penrose.beam.front : null);
+    drawReflection();
+    drawCircles();
+    drawLab();
+  }
+
+  function circleIntersection(px, py, dx, dy, radius) {
+    const b = 2 * (px * dx + py * dy);
+    const c = px * px + py * py - radius * radius;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    const root = Math.sqrt(disc);
+    const t = (-b + root) / 2;
+    return t > 1e-6 ? t : null;
+  }
+
+  const circleRoom = null;
+  const circleObstacles = [
+    { x: -62, y: -28, r: 14 },
+    { x: -35, y: 30, r: 10 },
+    { x: 5, y: -35, r: 18 },
+    { x: 32, y: 22, r: 16 },
+    { x: 63, y: -18, r: 8 },
+    { x: -5, y: 5, r: 7 },
+  ];
+  const circleState = { source: { x: -82, y: 48 }, dragging: false, result: null };
+
+  function circleView(canvas) {
+    const { ctx, w, h } = fitCanvas(canvas);
+    const room = E.makeRectangle(200, 140);
+    return { ctx, w, h, room, view: viewFor(room, w, h, 0, 1) };
+  }
+
+  function drawCircles() {
+    const canvas = $("#circles-canvas");
+    if (!canvas) return;
+    const { ctx, w, h } = fitCanvas(canvas);
+    const room = E.makeRectangle(200, 140);
+    const view = viewFor(room, w, h, 0, 1);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#08090e";
+    ctx.fillRect(0, 0, w, h);
+    ctx.beginPath();
+    tracePath(ctx, room, view);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(13, 16, 24, 0.96)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(245, 245, 240, 0.8)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    for (const circle of circleObstacles) {
+      const [cx, cy] = view.toScreen([circle.x, circle.y]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, circle.r * view.scale, 0, TAU);
+      ctx.fillStyle = "#050507";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(245, 245, 240, 0.8)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    const result = E.traceWithObstacles(room, circleState.source, circleObstacles, { rays: 80, depth: 8 });
+    circleState.result = result;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = "rgba(255, 222, 150, 0.11)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    for (const path of result.paths) {
+      path.forEach((point, index) => {
+        const [x, y] = view.toScreen(point);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+    }
+    ctx.stroke();
+    ctx.restore();
+    const grid = new E.CoverageGrid(room, 110, circleObstacles);
+    for (const segment of result.segments) grid.markSegment(segment[0], segment[1], segment[2], segment[3]);
+    const stats = grid.finish();
+    const coverage = stats.coverage * 100;
+    const coverageNode = $("#circles-coverage");
+    if (coverageNode) coverageNode.textContent = coverage.toFixed(1) + "%";
+    const shadowNode = $("#circles-shadow");
+    if (shadowNode) shadowNode.textContent = (100 - coverage).toFixed(1) + "%";
+    const [sx, sy] = view.toScreen([circleState.source.x, circleState.source.y]);
+    const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, 26);
+    glow.addColorStop(0, "rgba(255, 249, 220, 0.95)");
+    glow.addColorStop(0.16, "rgba(255, 220, 140, 0.42)");
+    glow.addColorStop(1, "rgba(255, 200, 90, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 26, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = "#fff5cf";
+    ctx.beginPath();
+    ctx.arc(sx, sy, 4, 0, TAU);
+    ctx.fill();
+  }
+
+  function findDarkSource() {
+    const room = E.makeRectangle(200, 140);
+    let best = { coverage: 1, x: circleState.source.x, y: circleState.source.y };
+    for (let y = -56; y <= 56; y += 28) {
+      for (let x = -86; x <= 86; x += 29) {
+        if (!E.pointInPolygon(room, x, y) || E.pointInObstacle(circleObstacles, x, y)) continue;
+        const result = E.traceWithObstacles(room, { x, y }, circleObstacles, { rays: 100, depth: 8 });
+        const grid = new E.CoverageGrid(room, 70, circleObstacles);
+        for (const segment of result.segments) grid.markSegment(segment[0], segment[1], segment[2], segment[3]);
+        const stats = grid.finish();
+        if (stats.coverage < best.coverage) best = { coverage: stats.coverage, x, y };
+      }
+    }
+    circleState.source = { x: best.x, y: best.y };
+    drawCircles();
+  }
+
+  function bindCircles() {
+    const canvas = $("#circles-canvas");
+    if (!canvas) return;
+    const update = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const room = E.makeRectangle(200, 140);
+      const view = viewFor(room, rect.width, rect.height, 0, 1);
+      const x = (event.clientX - rect.left - view.ox) / view.scale;
+      const y = (view.oy - (event.clientY - rect.top)) / view.scale;
+      if (!E.pointInPolygon(room, x, y) || E.pointInObstacle(circleObstacles, x, y)) return;
+      circleState.source = { x, y };
+      drawCircles();
+    };
+    canvas.addEventListener("pointerdown", (event) => {
+      canvas.setPointerCapture(event.pointerId);
+      circleState.dragging = true;
+      update(event);
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (circleState.dragging) update(event);
+    });
+    canvas.addEventListener("pointerup", () => { circleState.dragging = false; });
+    canvas.addEventListener("pointercancel", () => { circleState.dragging = false; });
+    const search = $("#circles-search");
+    if (search) search.addEventListener("click", findDarkSource);
+  }
+
+  function init() {
+    state.room = E.makePenrose(1);
+    state.walls = E.penroseWalls();
+    state.grid = new E.CoverageGrid(state.room, 260);
+    state.source = { x: 0, y: 0 };
+
+    initHero();
+    initPenroseSection();
+    initReveal();
+    bindLab();
+    bindReflection();
+    bindCircles();
+    bindFocusControls();
+    bindControls();
+    drawReflection();
+    drawCircles();
+    traceState(state.rays, state.depth, true);
+
+    window.addEventListener("resize", () => {
+      window.clearTimeout(state.resizeTimer);
+      state.resizeTimer = window.setTimeout(resizeAll, 120);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

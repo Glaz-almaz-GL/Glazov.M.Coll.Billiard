@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070709">
+  <meta name="description" content="Интерактивная оптическая лаборатория: математический бильярд, зеркальные комнаты и тени, которые не убрать.">
+  <title>Освети комнату — математический бильярд</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="В начало">
+      <span class="brand-mark">S</span>
+      <span>ОСВЕТИ КОМНАТУ</span>
+    </a>
+    <nav class="nav-links" aria-label="Разделы">
+      <a href="#reflection">Отражение</a>
+      <a href="#problem">Задача</a>
+      <a href="#penrose">Пенроуз</a>
+      <a href="#lab">Лаборатория</a>
+      <a href="#about">О проекте</a>
+    </nav>
+    <a class="nav-cta" href="#lab">Открыть лабораторию</a>
+  </header>
+
+  <main id="top">
+    <section class="hero" id="hero">
+      <div class="hero-canvas-wrap">
+        <canvas id="hero-canvas" aria-label="Комната Пенроуза: лучи распространяются от источника и оставляют тёмную область"></canvas>
+      </div>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-vignette" aria-hidden="true"></div>
+
+      <div class="container hero-content">
+        <p class="eyebrow">Индивидуальный проект · математический бильярд</p>
+        <h1>Почему свет<br>не доходит<br><em>до всех углов?</em></h1>
+        <p class="lead">Зеркальная комната, точечный источник и тени, которые нельзя убрать. Смотрите, как лучи расходятся от источника, двигайте его и считайте, какая часть комнаты остаётся тёмной.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab">Открыть лабораторию <span>↗</span></a>
+          <a class="btn btn-ghost" href="#problem">Как это работает</a>
+        </div>
+      </div>
+
+      <div class="hero-console">
+        <div class="console-head">
+          <span class="live"><i></i> LIVE</span>
+          <span>PENROSE ROOM</span>
+        </div>
+        <div class="console-grid">
+          <div><span>источник</span><b>в кармане</b></div>
+          <div><span>покрытие</span><b id="hero-coverage">—</b></div>
+          <div><span>тень</span><b id="hero-shadow">—</b></div>
+        </div>
+        <div class="console-legend">
+          <span class="legend-item"><i class="swatch light"></i>свет</span>
+        </div>
+      </div>
+
+      <a class="scroll-cue" href="#reflection" aria-label="Листать вниз"><span></span>листайте</a>
+    </section>
+
+    <section class="section" id="reflection">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">01 · Закон отражения</p>
+            <h2>Всё начинается<br>с одного правила</h2>
+          </div>
+          <p class="section-note">Угол падения равен углу отражения. Луч, нормаль и отражённый луч лежат в одной плоскости. Двигайте курсор по зеркалу — траектория и векторы перестраиваются.</p>
+        </div>
+
+        <div class="bench-grid">
+          <div class="canvas-card reflection-card reveal">
+            <canvas id="reflection-canvas" aria-label="Схема отражения: падающий луч d, нормаль n и отражённый луч d′"></canvas>
+            <div class="canvas-caption">
+              <span>α = β</span>
+              <span id="reflection-angle">угол: —</span>
+            </div>
+          </div>
+
+          <aside class="vector-panel reveal">
+            <p class="eyebrow">Векторная запись</p>
+            <h3>Что означают d, n и d′</h3>
+            <div class="formula-big">d′ = d − 2(d · n)n</div>
+            <div class="vector-rows">
+              <div class="vector-row">
+                <span><b>d</b> — направление падающего луча</span>
+                <code id="vec-d">—</code>
+              </div>
+              <div class="vector-row">
+                <span><b>n</b> — единичная нормаль к зеркалу</span>
+                <code id="vec-n">(0.00; −1.00)</code>
+              </div>
+              <div class="vector-row">
+                <span><b>d · n</b> — проекция d на нормаль</span>
+                <code id="vec-dot">—</code>
+              </div>
+              <div class="vector-row">
+                <span><b>d′</b> — направление после отражения</span>
+                <code id="vec-r">—</code>
+              </div>
+            </div>
+            <div class="vector-note">
+              <p>d — не "просто число": это единичный вектор текущего отрезка. Его координаты получаются из двух точек:</p>
+              <div class="calc-box">
+                <p><span>d = (точка удара − источник) / длина</span><code id="calc-d">—</code></p>
+                <p><span>d · n = d<sub>x</sub>n<sub>x</sub> + d<sub>y</sub>n<sub>y</sub></span><code id="calc-dot">—</code></p>
+                <p><span>d′ = d − 2(d · n)n</span><code id="calc-r">—</code></p>
+              </div>
+              <p class="example">Пример: n = (0; −1), d = (0.60; 0.80). Тогда d · n = 0.60·0 + 0.80·(−1) = −0.80, а d′ = (0.60; −0.80).</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="problem">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">02 · Задача об освещаемости</p>
+            <h2>Выпуклая комната<br>видит всё. Невыпуклая — нет.</h2>
+          </div>
+          <p class="section-note">Прямоугольник, круг и эллипс выпуклы: из любой точки видна любая другая, поэтому прямой луч освещает всю комнату. Интерес начинается там, где появляются карманы и повороты.</p>
+        </div>
+
+        <div class="cards">
+          <article class="card reveal">
+            <div class="card-top"><span class="card-num">01</span><span class="card-value">≈ 100%</span></div>
+            <h3>Прямоугольник</h3>
+            <p>Выпуклая комната. Любая точка видна напрямую; отражения только добавляют узор.</p>
+            <span class="card-tag">полное покрытие</span>
+          </article>
+          <article class="card reveal">
+            <div class="card-top"><span class="card-num">02</span><span class="card-value">≈ 100%</span></div>
+            <h3>Круг</h3>
+            <p>Каустика — красивый узор отражённых лучей, но тени она не создаёт: прямой луч доходит до каждой точки.</p>
+            <span class="card-tag">каустика ≠ тень</span>
+          </article>
+          <article class="card card-accent reveal">
+            <div class="card-top"><span class="card-num">03</span><span class="card-value">≈ 39%</span></div>
+            <h3>Комната Пенроуза</h3>
+            <p>Источник в левом кармане — и большая часть комнаты остаётся тёмной. Это не сбой: так устроена геометрия.</p>
+            <span class="card-tag">устойчивая тень</span>
+          </article>
+        </div>
+        <p class="footnote reveal">Числа получены трассировкой лучей на этой странице; они зависят от положения источника и числа лучей.</p>
+      </div>
+    </section>
+
+    <section class="section section-tight" id="penrose">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">03 · Комната Пенроуза</p>
+            <h2>Свет можно<br>поймать в ловушку</h2>
+          </div>
+          <p class="section-note">В 1958 году Роджер Пенроуз построил комнату с зеркальными стенами, в которой часть пространства остаётся тёмной. Верхняя и нижняя границы — половины эллипсов, по бокам — небольшие карманы.</p>
+        </div>
+
+        <div class="penrose-grid">
+          <div class="penrose-stage reveal">
+            <canvas id="penrose-canvas" aria-label="Комната Пенроуза: лучи из левого кармана оставляют нижнюю часть комнаты тёмной"></canvas>
+            <div class="penrose-hud">
+              <div class="penrose-stat"><strong id="penrose-coverage">—</strong><span>покрытие</span></div>
+              <div class="shadow-chip"><i></i><span>тень</span><b id="penrose-shadow">—</b></div>
+            </div>
+            <div class="penrose-legend">
+              <span class="legend-item"><i class="swatch light"></i>луч</span>
+                </div>
+          </div>
+
+          <aside class="penrose-copy reveal">
+            <p class="dropcap">Луч из левого кармана почти не попадает в нижнюю часть комнаты. Тень не исчезает при добавлении лучей — она связана с формой границы.</p>
+            <div class="steps">
+              <div class="step"><span>01</span><p>Верхняя и нижняя стены — половины эллипсов.</p></div>
+              <div class="step"><span>02</span><p>Боковые карманы разворачивают лучи в сторону.</p></div>
+              <div class="step"><span>03</span><p>В нижнюю часть комнаты лучи почти не попадают.</p></div>
+            </div>
+            <div class="button-row">
+              <button class="btn btn-small" id="penrose-replay">Повторить лучи <span>↻</span></button>
+              <a class="btn btn-small btn-ghost" href="#lab">Открыть в лаборатории</a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section lab-section" id="lab">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">04 · Лаборатория</p>
+            <h2>Освети<br>комнату</h2>
+          </div>
+          <p class="section-note">Выберите форму, перетащите источник и запустите лучи. В математической модели — бесконечное число лучей и отражений. Ползунки ниже задают только визуализацию.</p>
+        </div>
+
+        <div class="lab-shell reveal">
+          <div class="lab-topbar">
+            <div class="lab-title">
+              <span class="live"><i></i> LIVE</span>
+              <span id="lab-title">ЛАБОРАТОРИЯ · ПЕНРОУЗ</span>
+            </div>
+            <div class="lab-top-actions">
+              <button class="btn btn-small btn-accent" id="beam-play">Запустить лучи <span>▶</span></button>
+              <button class="btn btn-small" id="beam-pause">Пауза</button>
+              <button class="btn btn-small" id="lab-reset">Сброс</button>
+            </div>
+          </div>
+
+          <div class="lab-grid">
+            <div class="lab-stage">
+              <canvas id="lab-canvas" aria-label="Интерактивная лаборатория: комната, лучи, источник и карта покрытия"></canvas>
+              <div class="draw-overlay" id="draw-overlay" aria-hidden="true"></div>
+              <div class="lab-hud">
+                <div class="hud-main"><span>покрытие площади</span><strong id="lab-coverage">—</strong></div>
+                <div><span>тень</span><strong id="lab-shadow">—</strong></div>
+                <div><span>тёмная точка</span><strong id="lab-point">—</strong></div>
+                <div><span>лучей в расчёте</span><strong id="lab-rays-used">—</strong></div>
+                <div><span>расчёт</span><strong id="lab-time">—</strong></div>
+              </div>
+              <div class="lab-legend">
+                <span class="legend-item"><i class="swatch light"></i>свет</span>
+                      <span class="legend-item"><i class="swatch source"></i>источник</span>
+              </div>
+              <div class="lab-status" id="lab-status">готово</div>
+              <div class="lab-focus-hint" id="lab-focus-hint">наведите на луч · клик — разбор</div>
+              <div class="ray-focus" id="ray-focus" hidden>
+                <div class="ray-focus-head">
+                  <span id="ray-focus-title">разбор луча</span>
+                </div>
+                <div class="ray-focus-body" id="ray-focus-body"></div>
+              </div>
+            </div>
+
+            <aside class="lab-panel">
+              <div class="control-group">
+                <span class="control-label">Форма комнаты</span>
+                <div class="chips" id="shape-chips">
+                  <button class="chip is-active" data-shape="penrose">Пенроуз</button>
+                  <button class="chip" data-shape="tokarsky">Токарский</button>
+                  <button class="chip" data-shape="ushape">П-комната</button>
+                  <button class="chip" data-shape="ellipse">Эллипс</button>
+                  <button class="chip" data-shape="koch">Снежинка Коха</button>
+                  <button class="chip" data-shape="spiral">Спираль</button>
+                  <button class="chip" data-shape="comb">Гребёнка</button>
+                  <button class="chip" data-shape="ring">Кольцо</button>
+                  <button class="chip" data-shape="circles">Круги</button>
+                  <button class="chip" data-shape="circular">Круговая комната</button>
+                  <button class="chip" data-shape="custom">Своя фигура</button>
+                </div>
+                <p class="control-hint shape-note" id="shape-note">Комната Пенроуза: большая тёмная область.</p>
+                <div class="draw-tools" id="draw-tools" hidden>
+                  <p class="control-hint">Клик — точка, Enter — замкнуть, Ctrl+Z — убрать последнюю точку.</p>
+                  <div class="button-row">
+                    <button class="btn btn-small btn-accent" id="draw-finish">Замкнуть</button>
+                    <button class="btn btn-small" id="draw-undo">Точка назад</button>
+                    <button class="btn btn-small" id="draw-cancel">Отмена</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <span class="control-label">Источник</span>
+                <div class="button-row">
+                  <button class="btn btn-small" id="source-center">В центр</button>
+                </div>
+                <p class="control-hint" id="source-hint">Кликните по комнате или перетащите источник.</p>
+              </div>
+
+              <div class="control-group">
+                <label class="control-label" for="lab-rays">Лучей <span id="lab-rays-value">8</span></label>
+                <input class="range" id="lab-rays" type="range" min="8" max="2400" step="1" value="8">
+              </div>
+
+              <div class="control-group">
+                <label class="control-label" for="lab-depth">Отражений <span id="lab-depth-value">15</span></label>
+                <input class="range" id="lab-depth" type="range" min="1" max="30" step="1" value="15">
+              </div>
+
+              <div class="control-group">
+                <label class="control-label" for="lab-speed">Скорость анимации <span id="lab-speed-value">1.0×</span></label>
+                <input class="range" id="lab-speed" type="range" min="0.1" max="3" step="0.1" value="1">
+              </div>
+
+              <div class="coverage-meter">
+                <div class="coverage-meter-head"><span>Освещённая площадь</span><strong id="lab-coverage-2">—</strong></div>
+                <div class="coverage-meter-track"><div class="coverage-meter-fill" id="lab-coverage-fill"></div></div>
+              </div>
+
+              <p class="panel-note" id="lab-note">Сетка покрытия 260 × 260. Для расчёта используются все лучи, для показа — около 35.</p>
+              <button class="btn btn-primary btn-wide" id="source-random">Случайный источник</button>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section about" id="about">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">05 · О проекте</p>
+            <h2>Математический бильярд<br>как лаборатория</h2>
+          </div>
+          <p class="section-note">Индивидуальный проект первого курса. Цель — интерактивная веб-лаборатория для исследования освещаемости зеркальных комнат точечным источником.</p>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-copy reveal">
+            <p>В основе страницы — закон отражения, трассировка лучей и карта покрытия. Пользователь выбирает форму комнаты, ставит точечный источник и видит, какие области остаются тёмными.</p>
+            <p>Работа показывает разницу между выпуклыми и невыпуклыми комнатами: в первых любая точка видна напрямую, во вторых появляются карманы, до которых свет может не дойти.</p>
+          </div>
+
+          <div class="about-lists reveal">
+            <div>
+              <h4>Что внутри</h4>
+              <ul>
+                <li>9 готовых форм и своя фигура</li>
+                <li>анимированные лучи и карта покрытия</li>
+                <li>разбор одного луча с расчётом отражений</li>
+                <li>клик по лучу и разбор отражений</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Ограничения</h4>
+              <ul>
+                <li>двумерная модель</li>
+                <li>идеальные зеркала, геометрическая оптика</li>
+                <li>дискретная сетка и конечное число лучей</li>
+                <li>без толщины луча и дифракции</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Источники</h4>
+              <ul>
+                <li>Penrose, 1958 — задача об освещаемости</li>
+                <li>Wikimedia Commons — SVG комнаты (CMG Lee)</li>
+                <li>MDN Web Docs — Canvas API</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand"><span class="brand-mark">S</span> ОСВЕТИ КОМНАТУ</div>
+      <p>Индивидуальный проект · Математический бильярд · 2026</p>
+      <p>Глазов Михаил, группа 735 · ГБПОУ КК КМСК</p>
+    </div>
+  </footer>
+
+  <div id="debug" hidden></div>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
