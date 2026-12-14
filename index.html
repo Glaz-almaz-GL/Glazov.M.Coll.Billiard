@@ -16,7 +16,8 @@
       <span class="brand-mark">S</span>
       <span>ОСВЕТИ КОМНАТУ</span>
     </a>
-    <nav class="nav-links" aria-label="Разделы">
+    <button class="nav-toggle" id="nav-toggle" aria-label="Открыть меню разделов" aria-expanded="false" aria-controls="nav-links">Меню</button>
+    <nav class="nav-links" id="nav-links" aria-label="Разделы">
       <a href="#reflection">Отражение</a>
       <a href="#problem">Задача</a>
       <a href="#penrose">Пенроуз</a>
@@ -209,6 +210,7 @@
               <button class="btn btn-small btn-accent" id="beam-play">Запустить лучи <span>▶</span></button>
               <button class="btn btn-small" id="beam-pause">Пауза</button>
               <button class="btn btn-small" id="lab-reset">Сброс</button>
+              <button class="focus-exit" id="focus-exit" hidden>Выйти из разбора</button>
             </div>
           </div>
 
@@ -229,7 +231,6 @@
               </div>
               <div class="lab-status" id="lab-status">готово</div>
               <div class="lab-focus-hint" id="lab-focus-hint">наведите на луч · клик — разбор</div>
-              <button class="focus-exit" id="focus-exit" hidden>Выйти из разбора</button>
               <div class="ray-focus" id="ray-focus" hidden>
                 <div class="ray-focus-head">
                   <span id="ray-focus-title">разбор луча</span>
@@ -321,7 +322,7 @@
             <div>
               <h4>Что внутри</h4>
               <ul>
-                <li>9 готовых форм и своя фигура</li>
+                <li>10 готовых форм и своя фигура</li>
                 <li>анимированные лучи и карта покрытия</li>
                 <li>разбор одного луча с расчётом отражений</li>
                 <li>клик по лучу и разбор отражений</li>
@@ -363,6 +364,7 @@
   <script src="app.js"></script>
 </body>
 </html>
+
 
 
 

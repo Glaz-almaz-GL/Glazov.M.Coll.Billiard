@@ -729,7 +729,7 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
 .ray-focus-body .math-solution { margin-top: 4px; color: #dce5f3; font-family: var(--mono); font-size: 8px; line-height: 1.45; }
 .ray-focus-body .math-formula { margin-top: 2px; padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.08); color: #9dc8ff; font-family: var(--mono); font-size: 8px; line-height: 1.45; }
 .lab-stage.is-focus #lab-canvas { cursor: pointer; }
-.lab-focus-hint { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 2; padding: 5px 9px; border: 1px solid rgba(255,255,255,.09); border-radius: 999px; background: rgba(5,5,8,.55); color: var(--muted-2); font-family: var(--mono); font-size: 8px; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; transition: opacity .2s; }
+.lab-focus-hint { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 2; padding: 5px 9px; border: 1px solid rgba(255,255,255,.09); border-radius: 999px; background: rgba(5,5,8,.86); color: #b8b8c1; font-family: var(--mono); font-size: 8px; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; transition: opacity .2s; }
 .btn-wide { width: 100%; flex: none; }
 
 .draw-tools { display: grid; gap: 7px; padding: 9px; border: 1px solid rgba(255, 212, 92, 0.2); border-radius: 9px; background: rgba(255, 212, 92, 0.04); }
@@ -783,6 +783,11 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
   .nav { padding: 14px 18px; }
   .nav-cta { display: none; }
   .hero { padding-top: 110px; }
+  .hero-canvas-wrap { display: none; }
+  .card { min-height: auto; padding-bottom: 22px; }
+  .card h3 { margin-top: 30px; }
+  .card-tag { position: static; display: block; margin-top: 14px; }
+  .lab-focus-hint { top: 160px; }
   .hero-content { width: calc(100% - 32px); max-width: calc(100% - 32px); min-width: 0; }
   h1 { font-size: clamp(2.3rem, 10.5vw, 3.4rem); line-height: 0.98; max-width: 100%; overflow-wrap: break-word; }
   .hero .lead { max-width: 100%; min-width: 0; font-size: 0.95rem; overflow-wrap: break-word; }
@@ -857,9 +862,40 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
 
 
 
-.focus-exit { position: absolute; right: 18px; bottom: 58px; z-index: 6; min-height: 34px; padding: 8px 12px; border: 1px solid rgba(255, 212, 92, 0.42); border-radius: 999px; background: rgba(6, 6, 9, 0.82); color: var(--accent); font-family: var(--mono); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.focus-exit { display: inline-flex; align-items: center; min-height: 35px; padding: 8px 13px; border: 1px solid rgba(255, 212, 92, 0.42); border-radius: 999px; background: rgba(255, 212, 92, 0.06); color: var(--accent); font-family: var(--mono); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
 .focus-exit[hidden] { display: none; }
-@media (max-width: 700px) { .focus-exit { right: 16px; bottom: 58px; min-height: 38px; font-size: 9px; } }
+@media (max-width: 700px) { .focus-exit { min-height: 38px; font-size: 9px; } }
+
+
+
+
+
+
+.nav-toggle { display: none; align-items: center; min-height: 36px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text); font-family: var(--mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+@media (max-width: 980px) {
+  .nav-toggle { display: inline-flex; }
+  .nav-links { display: none; }
+  .nav.nav-open .nav-links { display: flex; position: absolute; top: calc(100% + 8px); left: 16px; right: 16px; flex-direction: column; align-items: stretch; gap: 0; padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: rgba(8, 8, 12, .98); box-shadow: 0 24px 70px rgba(0,0,0,.5); }
+  .nav.nav-open .nav-links a { padding: 12px 14px; border-radius: 10px; color: var(--text); }
+  .nav.nav-open .nav-links a:hover { background: rgba(255,255,255,.06); }
+}
+
+
+
+.lab-hud > div[hidden] { display: none; }
+
+
+
+
+.lab-stage.is-focus .lab-legend, .lab-stage.is-focus .lab-status { opacity: 0; pointer-events: none; }
+
+
+
+#reflection-canvas { touch-action: pan-y; }
+@media (max-width: 700px) {
+  #focus-exit { position: fixed; top: 64px; right: 16px; z-index: 95; }
+}
+
 
 
 </style>
@@ -872,7 +908,8 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
       <span class="brand-mark">S</span>
       <span>ОСВЕТИ КОМНАТУ</span>
     </a>
-    <nav class="nav-links" aria-label="Разделы">
+    <button class="nav-toggle" id="nav-toggle" aria-label="Открыть меню разделов" aria-expanded="false" aria-controls="nav-links">Меню</button>
+    <nav class="nav-links" id="nav-links" aria-label="Разделы">
       <a href="#reflection">Отражение</a>
       <a href="#problem">Задача</a>
       <a href="#penrose">Пенроуз</a>
@@ -1065,6 +1102,7 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
               <button class="btn btn-small btn-accent" id="beam-play">Запустить лучи <span>▶</span></button>
               <button class="btn btn-small" id="beam-pause">Пауза</button>
               <button class="btn btn-small" id="lab-reset">Сброс</button>
+              <button class="focus-exit" id="focus-exit" hidden>Выйти из разбора</button>
             </div>
           </div>
 
@@ -1085,7 +1123,6 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
               </div>
               <div class="lab-status" id="lab-status">готово</div>
               <div class="lab-focus-hint" id="lab-focus-hint">наведите на луч · клик — разбор</div>
-              <button class="focus-exit" id="focus-exit" hidden>Выйти из разбора</button>
               <div class="ray-focus" id="ray-focus" hidden>
                 <div class="ray-focus-head">
                   <span id="ray-focus-title">разбор луча</span>
@@ -1177,7 +1214,7 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
             <div>
               <h4>Что внутри</h4>
               <ul>
-                <li>9 готовых форм и своя фигура</li>
+                <li>10 готовых форм и своя фигура</li>
                 <li>анимированные лучи и карта покрытия</li>
                 <li>разбор одного луча с расчётом отражений</li>
                 <li>клик по лучу и разбор отражений</li>
@@ -2360,6 +2397,7 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
 
 
   const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const touchMode = () => window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
 
   function fitCanvas(canvas) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2618,12 +2656,15 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     let top = y - boxH / 2;
     const rects = state.focus && state.focus.labelRects;
     if (rects) {
-      for (const dy of [0, -23, 23, -46, 46, -69, 69]) {
-        const candidate = { left, top: top + dy, right: left + boxW, bottom: top + dy + boxH };
-        if (!rects.some((other) => candidate.left < other.right + 4 && candidate.right > other.left - 4 &&
-          candidate.top < other.bottom + 4 && candidate.bottom > other.top - 4)) {
-          top += dy;
-          break;
+      outer: for (const dy of [0, -23, 23, -46, 46, -69, 69]) {
+        for (const dx of [0, -24, 24, -48, 48, -72, 72]) {
+          const candidate = { left: left + dx, top: top + dy, right: left + dx + boxW, bottom: top + dy + boxH };
+          if (!rects.some((other) => candidate.left < other.right + 4 && candidate.right > other.left - 4 &&
+            candidate.top < other.bottom + 4 && candidate.bottom > other.top - 4)) {
+            left += dx;
+            top += dy;
+            break outer;
+          }
         }
       }
     }
@@ -2646,7 +2687,7 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     ctx.fillStyle = color;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, x, y + 0.5);
+    ctx.fillText(text, left + boxW / 2, top + boxH / 2 + 0.5);
     ctx.restore();
   }
 
@@ -2689,6 +2730,8 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     }
     const pointNode = $("#lab-point");
     if (pointNode) {
+      const pointField = pointNode.parentElement;
+      if (pointField) pointField.hidden = state.shape !== "tokarsky";
       pointNode.textContent = state.shape === "tokarsky" && state.source &&
         Math.hypot(state.source.x - 20, state.source.y - 20) < 0.01 ? "(60; 20)" : "—";
     }
@@ -2707,7 +2750,10 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     if (title) title.textContent = "ЛАБОРАТОРИЯ · " + SHAPES[state.shape].label.toUpperCase();
     const hint = $("#source-hint");
     if (hint) {
-      hint.textContent = "Кликните по комнате или перетащите источник. Текущая точка: " +
+      const hintPrefix = touchMode()
+        ? "Коснитесь комнаты или перетащите источник."
+        : "Кликните по комнате или перетащите источник.";
+      hint.textContent = hintPrefix + " Текущая точка: " +
         state.source.x.toFixed(1) + " / " + state.source.y.toFixed(1) + ".";
     }
   }
@@ -3258,6 +3304,7 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     drawArrow(ctx, hit[0], hit[1], hit[0] + n[0] * 70, hit[1] + n[1] * 70, "rgba(235,235,225,0.85)", 1.4);
     drawArrow(ctx, hit[0] + r[0] * 20, hit[1] + r[1] * 20, hit[0] + r[0] * 88, hit[1] + r[1] * 88, "#ff8a4c", 1.8);
 
+    state.focus.labelRects = [];
     drawPill(ctx, "d", hit[0] - d[0] * 98, hit[1] - d[1] * 98, "#9dc2ff");
     drawPill(ctx, "n", hit[0] + n[0] * 82, hit[1] + n[1] * 82, "#e8e5da");
     drawPill(ctx, "d′", hit[0] + r[0] * 100, hit[1] + r[1] * 100, "#ffb083");
@@ -3435,7 +3482,7 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     const status = $("#lab-status");
     if (status) {
       status.textContent = "точек: " + points.length + " · " +
-        (points.length < 3 ? "нужно минимум 3" : "Enter — замкнуть · Ctrl+Z — точка назад");
+        (points.length < 3 ? "нужно минимум 3" : (touchMode() ? "нажмите «Замкнуть»" : "Enter — замкнуть · Ctrl+Z — точка назад"));
     }
     const finish = $("#draw-finish");
     if (finish) finish.disabled = points.length < 3;
@@ -3444,7 +3491,7 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
     ctx.font = "11px 'Segoe UI', Arial, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("клик — точка · Enter — замкнуть · Ctrl+Z — назад · Esc — отмена", w / 2, h - 24);
+    ctx.fillText(touchMode() ? "коснитесь — точка · «Замкнуть» — закрыть" : "клик — точка · Enter — замкнуть · Ctrl+Z — назад · Esc — отмена", w / 2, h - 24);
     renderDrawOverlay();
   }
 
@@ -3616,6 +3663,8 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     if (hint) hint.hidden = false;
     const exitButton = $("#focus-exit");
     if (exitButton) exitButton.hidden = true;
+    const stage = $("#lab-canvas")?.parentElement;
+    if (stage) stage.classList.remove("is-focus");
     const status = $("#lab-status");
     if (status) status.textContent = "готово";
     drawLab();
@@ -3649,6 +3698,8 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     if (hint) hint.hidden = true;
     const exitButton = $("#focus-exit");
     if (exitButton) exitButton.hidden = false;
+    const stage = $("#lab-canvas")?.parentElement;
+    if (stage) stage.classList.add("is-focus");
     const status = $("#lab-status");
     if (status) status.textContent = "разбор луча";
     if (!focus.hits.length) {
@@ -4505,6 +4556,21 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     initHero();
     initPenroseSection();
     initReveal();
+    const navToggle = $("#nav-toggle");
+    if (navToggle) {
+      const nav = document.querySelector(".nav");
+      const closeNav = () => {
+        if (!nav) return;
+        nav.classList.remove("nav-open");
+        navToggle.setAttribute("aria-expanded", "false");
+      };
+      navToggle.addEventListener("click", () => {
+        if (!nav) return;
+        const open = nav.classList.toggle("nav-open");
+        navToggle.setAttribute("aria-expanded", String(open));
+      });
+      $$(".nav-links a").forEach((link) => link.addEventListener("click", closeNav));
+    }
     bindLab();
     bindReflection();
     bindCircles();
@@ -4513,6 +4579,14 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
     drawReflection();
     drawCircles();
     traceState(state.rays, state.depth, true);
+    if (touchMode()) {
+      const focusHint = $("#lab-focus-hint");
+      if (focusHint) focusHint.textContent = "коснитесь луча — разбор";
+      const reflectionNote = document.querySelector("#reflection .section-note");
+      if (reflectionNote) {
+        reflectionNote.textContent = "Угол падения равен углу отражения. Проведите пальцем по зеркалу — траектория и векторы перестроятся.";
+      }
+    }
 
     window.addEventListener("resize", () => {
       window.clearTimeout(state.resizeTimer);
@@ -4619,9 +4693,11 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
 
 
 
+
 </script>
 </body>
 </html>
+
 
 
 

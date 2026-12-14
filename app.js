@@ -152,6 +152,7 @@
 
 
   const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const touchMode = () => window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
 
   function fitCanvas(canvas) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -410,12 +411,15 @@
     let top = y - boxH / 2;
     const rects = state.focus && state.focus.labelRects;
     if (rects) {
-      for (const dy of [0, -23, 23, -46, 46, -69, 69]) {
-        const candidate = { left, top: top + dy, right: left + boxW, bottom: top + dy + boxH };
-        if (!rects.some((other) => candidate.left < other.right + 4 && candidate.right > other.left - 4 &&
-          candidate.top < other.bottom + 4 && candidate.bottom > other.top - 4)) {
-          top += dy;
-          break;
+      outer: for (const dy of [0, -23, 23, -46, 46, -69, 69]) {
+        for (const dx of [0, -24, 24, -48, 48, -72, 72]) {
+          const candidate = { left: left + dx, top: top + dy, right: left + dx + boxW, bottom: top + dy + boxH };
+          if (!rects.some((other) => candidate.left < other.right + 4 && candidate.right > other.left - 4 &&
+            candidate.top < other.bottom + 4 && candidate.bottom > other.top - 4)) {
+            left += dx;
+            top += dy;
+            break outer;
+          }
         }
       }
     }
@@ -438,7 +442,7 @@
     ctx.fillStyle = color;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, x, y + 0.5);
+    ctx.fillText(text, left + boxW / 2, top + boxH / 2 + 0.5);
     ctx.restore();
   }
 
@@ -481,6 +485,8 @@
     }
     const pointNode = $("#lab-point");
     if (pointNode) {
+      const pointField = pointNode.parentElement;
+      if (pointField) pointField.hidden = state.shape !== "tokarsky";
       pointNode.textContent = state.shape === "tokarsky" && state.source &&
         Math.hypot(state.source.x - 20, state.source.y - 20) < 0.01 ? "(60; 20)" : "—";
     }
@@ -499,7 +505,10 @@
     if (title) title.textContent = "ЛАБОРАТОРИЯ · " + SHAPES[state.shape].label.toUpperCase();
     const hint = $("#source-hint");
     if (hint) {
-      hint.textContent = "Кликните по комнате или перетащите источник. Текущая точка: " +
+      const hintPrefix = touchMode()
+        ? "Коснитесь комнаты или перетащите источник."
+        : "Кликните по комнате или перетащите источник.";
+      hint.textContent = hintPrefix + " Текущая точка: " +
         state.source.x.toFixed(1) + " / " + state.source.y.toFixed(1) + ".";
     }
   }
@@ -1050,6 +1059,7 @@
     drawArrow(ctx, hit[0], hit[1], hit[0] + n[0] * 70, hit[1] + n[1] * 70, "rgba(235,235,225,0.85)", 1.4);
     drawArrow(ctx, hit[0] + r[0] * 20, hit[1] + r[1] * 20, hit[0] + r[0] * 88, hit[1] + r[1] * 88, "#ff8a4c", 1.8);
 
+    state.focus.labelRects = [];
     drawPill(ctx, "d", hit[0] - d[0] * 98, hit[1] - d[1] * 98, "#9dc2ff");
     drawPill(ctx, "n", hit[0] + n[0] * 82, hit[1] + n[1] * 82, "#e8e5da");
     drawPill(ctx, "d′", hit[0] + r[0] * 100, hit[1] + r[1] * 100, "#ffb083");
@@ -1227,7 +1237,7 @@
     const status = $("#lab-status");
     if (status) {
       status.textContent = "точек: " + points.length + " · " +
-        (points.length < 3 ? "нужно минимум 3" : "Enter — замкнуть · Ctrl+Z — точка назад");
+        (points.length < 3 ? "нужно минимум 3" : (touchMode() ? "нажмите «Замкнуть»" : "Enter — замкнуть · Ctrl+Z — точка назад"));
     }
     const finish = $("#draw-finish");
     if (finish) finish.disabled = points.length < 3;
@@ -1236,7 +1246,7 @@
     ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
     ctx.font = "11px 'Segoe UI', Arial, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("клик — точка · Enter — замкнуть · Ctrl+Z — назад · Esc — отмена", w / 2, h - 24);
+    ctx.fillText(touchMode() ? "коснитесь — точка · «Замкнуть» — закрыть" : "клик — точка · Enter — замкнуть · Ctrl+Z — назад · Esc — отмена", w / 2, h - 24);
     renderDrawOverlay();
   }
 
@@ -1408,6 +1418,8 @@
     if (hint) hint.hidden = false;
     const exitButton = $("#focus-exit");
     if (exitButton) exitButton.hidden = true;
+    const stage = $("#lab-canvas")?.parentElement;
+    if (stage) stage.classList.remove("is-focus");
     const status = $("#lab-status");
     if (status) status.textContent = "готово";
     drawLab();
@@ -1441,6 +1453,8 @@
     if (hint) hint.hidden = true;
     const exitButton = $("#focus-exit");
     if (exitButton) exitButton.hidden = false;
+    const stage = $("#lab-canvas")?.parentElement;
+    if (stage) stage.classList.add("is-focus");
     const status = $("#lab-status");
     if (status) status.textContent = "разбор луча";
     if (!focus.hits.length) {
@@ -2297,6 +2311,21 @@
     initHero();
     initPenroseSection();
     initReveal();
+    const navToggle = $("#nav-toggle");
+    if (navToggle) {
+      const nav = document.querySelector(".nav");
+      const closeNav = () => {
+        if (!nav) return;
+        nav.classList.remove("nav-open");
+        navToggle.setAttribute("aria-expanded", "false");
+      };
+      navToggle.addEventListener("click", () => {
+        if (!nav) return;
+        const open = nav.classList.toggle("nav-open");
+        navToggle.setAttribute("aria-expanded", String(open));
+      });
+      $$(".nav-links a").forEach((link) => link.addEventListener("click", closeNav));
+    }
     bindLab();
     bindReflection();
     bindCircles();
@@ -2305,6 +2334,14 @@
     drawReflection();
     drawCircles();
     traceState(state.rays, state.depth, true);
+    if (touchMode()) {
+      const focusHint = $("#lab-focus-hint");
+      if (focusHint) focusHint.textContent = "коснитесь луча — разбор";
+      const reflectionNote = document.querySelector("#reflection .section-note");
+      if (reflectionNote) {
+        reflectionNote.textContent = "Угол падения равен углу отражения. Проведите пальцем по зеркалу — траектория и векторы перестроятся.";
+      }
+    }
 
     window.addEventListener("resize", () => {
       window.clearTimeout(state.resizeTimer);
@@ -2318,6 +2355,7 @@
     init();
   }
 })();
+
 
 
 
