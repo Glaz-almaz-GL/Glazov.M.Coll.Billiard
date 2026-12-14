@@ -155,7 +155,7 @@
   const touchMode = () => window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
 
   function fitCanvas(canvas) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
     const w = Math.max(1, canvas.clientWidth || canvas.parentElement.clientWidth || 1);
     const h = Math.max(1, canvas.clientHeight || canvas.parentElement.clientHeight || 1);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
@@ -428,6 +428,8 @@
     const canvasHeight = ctx.canvas.height / pixelScale;
     left = Math.max(4, Math.min(canvasWidth - boxW - 4, left));
     top = Math.max(4, Math.min(canvasHeight - boxH - 4, top));
+    left = Math.round(left);
+    top = Math.round(top);
     if (rects) rects.push({ left, top, right: left + boxW, bottom: top + boxH });
     ctx.beginPath();
     ctx.moveTo(left + r, top);
@@ -445,7 +447,7 @@
     ctx.fillStyle = color;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, left + boxW / 2, top + boxH / 2 + 0.5);
+    ctx.fillText(text, Math.round(left + boxW / 2), Math.round(top + boxH / 2));
     ctx.restore();
   }
 
@@ -972,6 +974,8 @@
     const canvasHeight = ctx.canvas.height / pixelScale;
     left = Math.max(4, Math.min(canvasWidth - boxW - 4, left));
     top = Math.max(4, Math.min(canvasHeight - boxH - 4, top));
+    left = Math.round(left);
+    top = Math.round(top);
     if (rects) rects.push({ left, top, right: left + boxW, bottom: top + boxH });
     ctx.fillStyle = "rgba(6, 6, 9, 0.86)";
     ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
@@ -2361,6 +2365,9 @@
     init();
   }
 })();
+
+
+
 
 
 
