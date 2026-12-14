@@ -701,24 +701,24 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
   right: auto;
   bottom: auto;
   z-index: 4;
-  width: min(214px, calc(100% - 24px));
-  padding: 7px 8px;
+  width: min(250px, calc(100% - 24px));
+  padding: 9px 10px;
   border: 1px solid rgba(140, 190, 255, 0.24);
   border-radius: 10px;
   background: rgba(5, 8, 12, 0.62);
   box-shadow: none;
 }
-.ray-focus-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: #9dc8ff; font-family: var(--mono); font-size: 8px; letter-spacing: 0.06em; text-transform: uppercase; }
+.ray-focus-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: #9dc8ff; font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; }
 .ray-focus-head button { border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
 .ray-focus-body { display: grid; gap: 5px; }
-.ray-focus-body .math-row { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 8.5px; line-height: 1.4; }
-.ray-focus-body .math-row code { color: #e8eef8; font-family: var(--mono); font-size: 8.5px; text-align: right; }
+.ray-focus-body .math-row { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.ray-focus-body .math-row code { color: #e8eef8; font-family: var(--mono); font-size: 10px; text-align: right; }
 .focus-legend { display: flex; flex-wrap: wrap; gap: 5px 9px; margin-bottom: 5px; color: var(--muted); font-family: var(--mono); font-size: 7px; letter-spacing: .02em; }
 .focus-legend .incoming { color: #8fbcff; }
 .focus-legend .normal { color: #ecece4; }
 .focus-legend .reflected { color: #ffb083; }
-.ray-focus-body .math-solution { margin-top: 4px; color: #dce5f3; font-family: var(--mono); font-size: 8px; line-height: 1.45; }
-.ray-focus-body .math-formula { margin-top: 2px; padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.08); color: #9dc8ff; font-family: var(--mono); font-size: 8px; line-height: 1.45; }
+.ray-focus-body .math-solution { margin-top: 5px; color: #dce5f3; font-family: var(--mono); font-size: 10px; line-height: 1.5; }
+.ray-focus-body .math-formula { margin-top: 2px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.08); color: #9dc8ff; font-family: var(--mono); font-size: 10px; line-height: 1.5; }
 .lab-stage.is-focus #lab-canvas { cursor: pointer; }
 .lab-focus-hint { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 2; padding: 5px 9px; border: 1px solid rgba(255,255,255,.09); border-radius: 999px; background: rgba(5,5,8,.86); color: #b8b8c1; font-family: var(--mono); font-size: 8px; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; transition: opacity .2s; }
 .btn-wide { width: 100%; flex: none; }
@@ -886,5 +886,6 @@ h2 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); line-height: 0.98; }
 @media (max-width: 700px) {
   #focus-exit { position: fixed; top: 64px; right: 16px; z-index: 95; }
 }
+
 
 

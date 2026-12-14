@@ -398,11 +398,11 @@
 
   function drawPill(ctx, text, x, y, color) {
     ctx.save();
-    ctx.font = "11px 'Segoe UI', Arial, sans-serif";
+    ctx.font = "13px 'Segoe UI', Arial, sans-serif";
     const width = ctx.measureText(text).width;
-    const pad = 7;
+    const pad = 8;
     const boxW = width + pad * 2;
-    const boxH = 19;
+    const boxH = 24;
     ctx.fillStyle = "rgba(6, 6, 9, 0.82)";
     ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
     ctx.lineWidth = 1;
@@ -936,13 +936,13 @@
 
   function drawTwoLinePill(ctx, title, value, x, y, color) {
     ctx.save();
-    ctx.font = "10px 'Segoe UI', Arial, sans-serif";
+    ctx.font = "12px 'Segoe UI', Arial, sans-serif";
     const titleWidth = ctx.measureText(title).width;
-    ctx.font = "10px 'Segoe UI', Arial, sans-serif";
+    ctx.font = "12px 'Segoe UI', Arial, sans-serif";
     const valueWidth = ctx.measureText(value).width;
     const pad = 7;
     const boxW = Math.max(titleWidth, valueWidth) + pad * 2;
-    const boxH = 32;
+    const boxH = 40;
     let left = x - boxW / 2;
     let top = y - boxH / 2;
     const rects = state.focus && state.focus.labelRects;
@@ -987,11 +987,11 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = color;
-    ctx.font = "10px 'Segoe UI', Arial, sans-serif";
-    ctx.fillText(title, left + boxW / 2, top + 10);
+    ctx.font = "12px 'Segoe UI', Arial, sans-serif";
+    ctx.fillText(title, left + boxW / 2, top + 13);
     ctx.fillStyle = "#ecece4";
-    ctx.font = "10px 'Segoe UI', Arial, sans-serif";
-    ctx.fillText(value, left + boxW / 2, top + 23);
+    ctx.font = "12px 'Segoe UI', Arial, sans-serif";
+    ctx.fillText(value, left + boxW / 2, top + 28);
     ctx.restore();
     return { left, top, right: left + boxW, bottom: top + boxH };
   }
@@ -1077,7 +1077,7 @@
     drawRayLabel(ctx, source, hit, "падающий луч", "#9dc2ff", 1);
     drawRayLabel(ctx, hit, end, "отражённый луч", "#ffb083", 1);
 
-    ctx.font = "11px 'Segoe UI', Arial, sans-serif";
+    ctx.font = "13px 'Segoe UI', Arial, sans-serif";
     ctx.fillStyle = "rgba(255,255,255,0.4)";
     ctx.textAlign = "left";
     ctx.fillText("зеркало", w * 0.05, mirrorY - 10);
@@ -2365,6 +2365,9 @@
     init();
   }
 })();
+
+
+
 
 
 
